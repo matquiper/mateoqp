@@ -329,7 +329,9 @@ window.MQX={
   function openSettings(){
     var c=cfg()||{}, ov=document.createElement('div'); ov.className='qpov'; ov.setAttribute('role','dialog'); ov.setAttribute('aria-modal','true');
     if(c.t){   /* jugador o cuerpo técnico: solo su sesión */
-      ov.innerHTML='<div class="qpdlg"><h2>Mi sesión</h2><p><b>'+String(c.nombre||'').replace(/</g,'&lt;')+'</b> · '+(c.rol==='jugador'?'Jugador':'Cuerpo técnico')+'</p><div class="qpst" id="qp-st" role="status"></div>'+
+      /* el nombre que da el servidor (pestaña YO) manda sobre el guardado al entrar: así sale bien si se ha completado en la hoja */
+      var nm=(c.rol==='jugador'&&tabs&&tabs.YO&&tabs.YO[1]&&tabs.YO[1][0])||c.nombre||'', av=(c.rol==='jugador'&&window.qpAvatar)?window.qpAvatar(nm,84):'';
+      ov.innerHTML='<div class="qpdlg"><h2>Mi sesión</h2>'+(av?'<div style="display:flex;align-items:center;gap:6px;margin:6px 0 4px">'+av+'<p style="margin:0"><b>'+String(nm).replace(/</g,'&lt;')+'</b><br>'+(c.rol==='jugador'?'Jugador':'Cuerpo técnico')+'</p></div>':'<p><b>'+String(nm).replace(/</g,'&lt;')+'</b> · '+(c.rol==='jugador'?'Jugador':'Cuerpo técnico')+'</p>')+'<div class="qpst" id="qp-st" role="status"></div>'+
         '<div class="row"><button class="btn lg" data-qp="sync">Sincronizar ahora</button><button class="btn lg" data-qp="out" style="color:var(--red)">Cerrar sesión</button></div><div class="row"><button class="btn primary" data-qp="close">Cerrar</button></div></div>';
       document.body.appendChild(ov); paint();
       ov.addEventListener('click',function(e){if(e.target===ov)return ov.remove();var b=e.target.closest('[data-qp]');if(!b)return;var a=b.getAttribute('data-qp');
@@ -5049,7 +5051,7 @@ function availBanner(){
 }
 function avCard(x,today){
   var r=x.r, est=r?r.est:'Disponible', open=st.avf&&st.avf.p===x.p;
-  return '<article class="avc '+(AV_CLS[est]||'n')+(open?' open':'')+'"><div class="avh"><b class="nm">'+esc(title(x.p))+playerMark(x.p)+'</b>'+avPill(est)+'</div>'+(r&&est!=='Disponible'||(r&&r.n)?'<p class="avl">'+avLine(r,today)+'</p>':'')+
+  return '<article class="avc '+(AV_CLS[est]||'n')+(open?' open':'')+'"><div class="avh"><b class="nm" style="display:flex;align-items:center">'+(typeof qpAvatar==='function'?qpAvatar(x.p,40):'')+'<span>'+esc(title(x.p))+playerMark(x.p)+'</span></b>'+avPill(est)+'</div>'+(r&&est!=='Disponible'||(r&&r.n)?'<p class="avl">'+avLine(r,today)+'</p>':'')+
     '<button type="button" class="btn" data-x="avopen" data-v="'+esc(x.p)+'|'+esc(x.team)+'" aria-expanded="'+open+'">'+(est==='Disponible'?'Cambiar estado':'Actualizar')+'</button></article>'+(open?avEditor():'');
 }
 function cDisp(){
@@ -5074,7 +5076,7 @@ function cJug(){
   var teams=st.team==='TODOS'?TEAMS:[st.team], f=st.jp, h='<div class="titlerow"><h1>Jugadores</h1>'+chipTeam()+'</div><p class="finding">Añade jugadores y asigna su posición; el grupo de acondicionamiento se deriva de esa posición.</p>'+tabsHtml();
   h+='<section class="block"><div class="sect"><h2>Alta de jugador</h2><span>se guarda en JUGADORES</span></div><div class="formbox"><div class="form"><div class="fld wide"><label for="jp-name">Nombre y apellidos</label><input id="jp-name" data-jf="name" value="'+esc(f.name)+'" autocomplete="name" placeholder="NOMBRE APELLIDOS"></div><div class="fld"><label for="jp-team">Equipo</label><select id="jp-team" data-jf="team">'+TEAMS.map(function(x){return '<option value="'+esc(x)+'"'+(x===f.team?' selected':'')+'>'+esc(teamName(x))+'</option>';}).join('')+'</select></div><div class="fld"><label for="jp-pos">Posición</label><select id="jp-pos" data-jf="pos"><option value="">Sin posición</option>'+PLAYER_POS.map(function(x){return '<option value="'+esc(x)+'"'+(x===f.pos?' selected':'')+'>'+esc(x)+'</option>';}).join('')+'</select></div></div><div class="actions"><button class="btn primary lg" data-j="add"'+(st.jsaving?' disabled':'')+'>Guardar jugador</button></div>'+(st.jmsg?'<div class="toast '+st.jmsg.k+'" role="status">'+esc(st.jmsg.t)+(st.jmsg.p?' '+permBtn():'')+'</div>':'')+'</div></section>';
   if(st.gmsg)h+='<div class="toast '+st.gmsg.k+'" role="status">'+esc(st.gmsg.t)+(st.gmsg.p?' '+permBtn():'')+'</div>';
-  teams.forEach(function(team){var list=fullRoster(team),posMap={};st.grp.forEach(function(x){if(x.team===team)posMap[norm(x.j)]=x;});h+='<section class="block"><div class="sect"><h2>'+esc(teamName(team))+'</h2><span>'+list.length+' '+plural(list.length,'jugador','jugadores')+'</span></div><div class="scroll"><table><thead><tr><th>Jugador</th><th>Posición</th><th>Grupo de acondicionamiento</th></tr></thead><tbody>'+list.map(function(p){var x=posMap[norm(p)]||{},pos=x.pos||'',g=groupForPosition(pos);return '<tr><td>'+esc(title(p))+(pos==='Portero'?' <span class="pill a">POR</span>':'')+'</td><td>'+positionSelect(p,team,pos)+'</td><td>'+esc(g||'Sin grupo')+'</td></tr>';}).join('')+'</tbody></table></div></section>';});
+  teams.forEach(function(team){var list=fullRoster(team),posMap={};st.grp.forEach(function(x){if(x.team===team)posMap[norm(x.j)]=x;});h+='<section class="block"><div class="sect"><h2>'+esc(teamName(team))+'</h2><span>'+list.length+' '+plural(list.length,'jugador','jugadores')+'</span></div><div class="scroll"><table><thead><tr><th>Jugador</th><th>Posición</th><th>Grupo de acondicionamiento</th></tr></thead><tbody>'+list.map(function(p){var x=posMap[norm(p)]||{},pos=x.pos||'',g=groupForPosition(pos);return '<tr><td><span style="display:inline-flex;align-items:center">'+(typeof qpAvatar==='function'?qpAvatar(p,36):'')+esc(title(p))+(pos==='Portero'?' <span class="pill a">POR</span>':'')+'</span></td><td>'+positionSelect(p,team,pos)+'</td><td>'+esc(g||'Sin grupo')+'</td></tr>';}).join('')+'</tbody></table></div></section>';});
   return h;
 }
 function avSave(){
@@ -5660,6 +5662,25 @@ window.__draft={save:draftSave,load:draftLoad,data:draftData};
 render(); paintStatus();
 /* ===== Mateo QP · añadidos de la app (bloque por grupos como bloque de trabajo, ejercicios de circuito) ===== */
 
+/* --- fotos de los jugadores: pestaña FOTOS de la hoja (privada). Llegan por el script solo a quien ha entrado en la app;
+       nunca están en la web pública. Sin foto: círculo con las iniciales. --- */
+var QP_FOTO_RE=/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/;
+var _qpFt=null,_qpFm={};
+function fotoDe(p){
+  var t=(window.QPDB&&QPDB.tabs&&QPDB.tabs())||null,v=(t&&t.FOTOS)||null;
+  if(v!==_qpFt){_qpFt=v;_qpFm={};v=v||[];if(v.length){var h=(v[0]||[]).map(function(x){return norm(x);}),cj=-1,cf=-1;h.forEach(function(x,i){if(cj<0&&x.indexOf('jugador')===0)cj=i;if(cf<0&&x.indexOf('foto')===0)cf=i;});
+    if(cj>=0&&cf>=0)v.slice(1).forEach(function(r){var f=String(r[cf]||'').trim();if(r[cj]&&QP_FOTO_RE.test(f))_qpFm[norm(r[cj])]=f;});}}
+  return _qpFm[norm(p)]||'';
+}
+function qpAvatar(p,sz){
+  sz=sz||36;var f=fotoDe(p),st0='width:'+sz+'px;height:'+sz+'px';
+  if(!document.getElementById('qpav-css')){var s=document.createElement('style');s.id='qpav-css';s.textContent='.qpav{display:inline-flex;align-items:center;justify-content:center;flex:none;border-radius:50%;object-fit:cover;vertical-align:middle;background:#D9D9DF;color:#2A2A30;font-weight:700;letter-spacing:.02em;margin-right:10px;box-shadow:0 0 0 2px rgba(255,255,255,.9),0 1px 3px rgba(0,0,0,.25)}';document.head.appendChild(s);}
+  if(f)return '<img class="qpav" src="'+f+'" alt="" width="'+sz+'" height="'+sz+'" style="'+st0+'" decoding="async">';
+  var w=String(title(p)||'').split(' ').filter(Boolean),ini=((w[0]||'?').charAt(0)+(w.length>1?w[w.length>2?w.length-2:1].charAt(0):'')).toUpperCase();
+  return '<span class="qpav" aria-hidden="true" style="'+st0+';font-size:'+Math.round(sz*.38)+'px">'+esc(ini)+'</span>';
+}
+window.qpAvatar=qpAvatar;
+
 /* --- porteros: fuera del RPE de la sesión y del bloque por grupos; un botón los muestra si hace falta --- */
 function isGK(p){var n=norm(p);return (st.grp||[]).some(function(x){return norm(x.j)===n&&(x.pos==='Portero'||x.g==='Porteros');});}
 function gkToggle(){var n=fullRoster(st.cp.team).filter(isGK).length;if(!n)return '';return '<p class="mut note" style="margin:10px 0">'+(st.gkIn?'Porteros incluidos en el RPE.':n+' '+plural(n,'portero oculto','porteros ocultos')+' en el RPE.')+' <button type="button" class="linkbtn" style="display:inline;min-height:0" data-act="gktog">'+(st.gkIn?'Ocultarlos':'Mostrarlos')+'</button></p>';}
@@ -6006,7 +6027,8 @@ var PL_CSS='html.pl-html{font:-apple-system-body}body.pl-mode{display:block;back
  '.plpill{display:inline-block;padding:2px 10px;border-radius:11px;font-size:.75rem;font-weight:700}.plpill.v{background:#DCEFE3;color:#1F6B43}.plpill.a{background:#FBEBC9;color:#7A4A00}.plpill.r{background:#FBE2DE;color:#A9291F}'+
  '.plnav{position:fixed;left:0;right:0;bottom:0;background:#0B0B0C;display:flex;padding:8px 8px calc(8px + env(safe-area-inset-bottom));gap:6px;z-index:20}'+
  '.plnav button{flex:1;min-height:54px;border:0;border-radius:14px;background:none;color:#C4C4CB;font:700 min(.9375rem,20px) "Saira",sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}'+
- '.plnav button[aria-current="page"]{background:#C8102E;color:#fff}.plnav span{font-size:20px;line-height:1}';
+ '.plnav button[aria-current="page"]{background:#C8102E;color:#fff}.plnav span{font-size:20px;line-height:1}.plnav .plyo .qpav{margin:0;box-shadow:0 0 0 2px #fff}'+
+ '.plh h1{display:flex;align-items:center;gap:0}.plh h1 .qpav{box-shadow:0 0 0 2px #fff,0 2px 8px rgba(0,0,0,.5)}';
 function plBoot(){
   if(!plOn())return;
   var s=document.createElement('style');s.textContent=PL_CSS;document.head.appendChild(s);
@@ -6044,7 +6066,7 @@ function plHead(){
   /* Navidad (fechas en la pantalla de carga, MQ_NAVIDAD): nieve y luces en la cabecera, gorro en el escudo y «Felices fiestas» */
   var xm=!!(window.MQ_NAVIDAD&&window.MQX), crest=key?'<img src="'+CREST[key]+'" alt="">':'';
   if(xm&&crest)crest='<span class="plx-crest">'+crest+MQX.hat('plx-hat')+'</span>';
-  return '<header class="plh'+(xm?' plx':'')+'">'+(xm?MQX.snow(22,'190px'):'')+'<div class="k"><span>Mateo QP · '+esc(teamName(me.team))+'</span>'+crest+'</div><h1>'+hi+', '+esc(title(String(me.n).split(' ')[0]))+'</h1>'+(xm?'<p class="plx-fest"><span aria-hidden="true">🎄</span> ¡Felices fiestas!</p>':'')+'<p>'+esc(QPDB.statusText().t)+'</p>'+(xm?MQX.garland('plx-garland'):'')+'</header>';
+  return '<header class="plh'+(xm?' plx':'')+'">'+(xm?MQX.snow(22,'190px'):'')+'<div class="k"><span>Mateo QP · '+esc(teamName(me.team))+'</span>'+crest+'</div><h1>'+(fotoDe(me.n)?qpAvatar(me.n,44):'')+'<span>'+hi+', '+esc(title(String(me.n).split(' ')[0]))+'</span></h1>'+(xm?'<p class="plx-fest"><span aria-hidden="true">🎄</span> ¡Felices fiestas!</p>':'')+'<p>'+esc(QPDB.statusText().t)+'</p>'+(xm?MQX.garland('plx-garland'):'')+'</header>';
 }
 var PL_Q=[['f','Fatiga','1 muy fresco · 7 muy cansado'],['s','Sueño','1 dormí genial · 7 fatal'],['e','Estrés','1 nada · 7 mucho'],['d','Dolor muscular','1 nada · 7 mucho']];
 var PL_BORG={0:'Reposo',1:'Muy, muy suave',2:'Suave',3:'Moderado',4:'Algo duro',5:'Duro',6:'Duro',7:'Muy duro',8:'Muy duro',9:'Muy, muy duro',10:'Máximo'};
@@ -6097,7 +6119,7 @@ function plPuntos(){
   var Z=ptZones(R,function(r){return num(r[3])||0;}), myZ=pos?PT_ZONE[Z[pos-1]]:null;
   var h='<section class="plc" style="text-align:center"><h2 style="justify-content:center">Mis puntos</h2><div class="plbig">'+(mine?fi(num(mine[1])):'0')+'</div><p class="sub">'+(mine?(num(mine[2])>=0?'+':'')+fi(num(mine[2]))+' esta semana · ':'')+(pos?pos+'º de '+R.length:'')+(mine&&mine[3]!=null?' · '+fi(num(mine[3]))+' entrenos':'')+'</p>'+(myZ?'<span class="plpill '+myZ[1]+'">'+myZ[0]+'</span>':'')+'</section>';
   var zc={asc:'#E3F2E8',pow:'#D3ECDC',po:'#FBF0D6',des:'#FBE3E0'};
-  h+='<section class="plc"><h2>Clasificación '+esc(teamName(me.team))+'</h2><p class="sub">1º y 2º ascienden. Del 3º al 6º, play-off: asciende quien más entrenamientos haya hecho. Los 3 últimos descienden.</p>'+R.map(function(r,i){var isMe=norm(r[0])===myN,w=String(r[0]).split(' '),nm=isMe?title(r[0]):title(w[0])+(w[1]?' '+w[1].charAt(0)+'.':''),zz=PT_ZONE[Z[i]];return '<div class="plrow'+(isMe?' me':'')+'"'+(!isMe&&zc[Z[i]]?' style="background:'+zc[Z[i]]+';margin:0 -10px;padding:10px;border-radius:12px;border:0"':'')+'><span class="plpos">'+(i+1)+'</span><span style="flex:1">'+esc(nm)+(zz?' <span class="plpill '+zz[1]+'" style="font-size:11px">'+zz[0]+'</span>':'')+'</span><span class="plpts">'+fi(num(r[1]))+'</span></div>';}).join('')+'</section>';
+  h+='<section class="plc"><h2>Clasificación '+esc(teamName(me.team))+'</h2><p class="sub">1º y 2º ascienden. Del 3º al 6º, play-off: asciende quien más entrenamientos haya hecho. Los 3 últimos descienden.</p>'+R.map(function(r,i){var isMe=norm(r[0])===myN,w=String(r[0]).split(' '),nm=isMe?title(r[0]):title(w[0])+(w[1]?' '+w[1].charAt(0)+'.':''),zz=PT_ZONE[Z[i]];return '<div class="plrow'+(isMe?' me':'')+'"'+(!isMe&&zc[Z[i]]?' style="background:'+zc[Z[i]]+';margin:0 -10px;padding:10px;border-radius:12px;border:0"':'')+'><span class="plpos">'+(i+1)+'</span>'+qpAvatar(r[0],36)+'<span style="flex:1">'+esc(nm)+(zz?' <span class="plpill '+zz[1]+'" style="font-size:11px">'+zz[0]+'</span>':'')+'</span><span class="plpts">'+fi(num(r[1]))+'</span></div>';}).join('')+'</section>';
   var P=plRows('PUNTOS').map(function(r){return {t:cdate(plG(r,'fecha')),c:plG(r,'concepto'),p:num(plG(r,'puntos'))};}).filter(function(x){return x.t!=null;}).sort(function(a,b){return b.t-a.t;}).slice(0,30);
   h+='<section class="plc"><h2>Mi historial</h2><p class="sub">También suman solos: +1 por cada wellness y cada RPE que envías.</p>'+(P.length?P.map(function(x){return '<div class="plrow"><span>'+esc(fs(x.t))+'</span><span style="flex:1">'+esc(x.c)+'</span><span class="plpts '+(x.p<0?'n':'p')+'">'+(x.p>0?'+':'')+fi(x.p)+'</span></div>';}).join(''):'<p class="sub">Todavía no tienes puntos del cuerpo técnico.</p>')+'</section>';
   return h;
@@ -6107,7 +6129,7 @@ function plRender(){
   var body=PL.tab==='datos'?plDatos():PL.tab==='puntos'?plPuntos():plHoy();
   var cur=function(k){return PL.tab===k?' aria-current="page"':'';};
   root.innerHTML='<main>'+plHead()+body+'<p style="text-align:center;color:#62626A;font-size:.75rem;margin:18px">Solo tú ves tus datos.</p></main>'+
-    '<nav class="plnav" aria-label="Secciones"><button data-pl="tab" data-v="hoy"'+cur('hoy')+'><span aria-hidden="true">✓</span>Hoy</button><button data-pl="tab" data-v="datos"'+cur('datos')+'><span aria-hidden="true">📈</span>Mis datos</button><button data-pl="tab" data-v="puntos"'+cur('puntos')+'><span aria-hidden="true">🏆</span>Puntos</button><button data-pl="me" aria-label="Yo: mi cuenta y ajustes"><span aria-hidden="true">👤</span>Yo</button></nav>';
+    '<nav class="plnav" aria-label="Secciones"><button data-pl="tab" data-v="hoy"'+cur('hoy')+'><span aria-hidden="true">✓</span>Hoy</button><button data-pl="tab" data-v="datos"'+cur('datos')+'><span aria-hidden="true">📈</span>Mis datos</button><button data-pl="tab" data-v="puntos"'+cur('puntos')+'><span aria-hidden="true">🏆</span>Puntos</button><button data-pl="me" aria-label="Yo: mi cuenta y ajustes">'+(fotoDe(plMe().n)?'<span aria-hidden="true" class="plyo">'+qpAvatar(plMe().n,26)+'</span>':'<span aria-hidden="true">👤</span>')+'Yo</button></nav>';
   /* el foco no se pierde al volver a pintar: vuelve al botón tocado; si ya no está (se ha enviado), al mensaje */
   var fk=PL.fk,el=null;
   if(fk){el=root.querySelector('[data-pl="'+fk[0]+'"]'+(fk[1]!=null?'[data-v="'+String(fk[1]).replace(/"/g,'\\"')+'"]':''));if(el&&el.disabled)el=null;}
