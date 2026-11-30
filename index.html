@@ -1,16 +1,28 @@
 <!doctype html><html lang="es"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
 <title>Mateo QP</title><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Mateo QP"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#0B0B0C"><link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-v2.png"><link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192-v2.png"></head><body>
+<style id="mqx-css">/* adornos de Navidad compartidos (pantalla de carga y app del jugador): fuera de #mqsplash para que no se borren con ella */
+.mqx-garland{position:absolute;left:0;right:0;top:0;width:100%;height:44px;pointer-events:none;overflow:hidden}
+.mqx-garland .mqx-b{animation:mqtw 1.6s ease-in-out infinite alternate}
+@keyframes mqtw{from{opacity:.35}to{opacity:1}}
+.mqx-snow{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.mqx-snow i{position:absolute;top:-12px;border-radius:50%;background:#fff;opacity:.85;animation:mqsnow linear infinite}
+@keyframes mqsnow{from{transform:translate3d(0,0,0)}50%{transform:translate3d(var(--dx,12px),calc(var(--fall,100vh)/2),0)}to{transform:translate3d(0,var(--fall,100vh),0)}}
+@media (prefers-reduced-motion:reduce){.mqx-snow{display:none}.mqx-garland .mqx-b{animation:none;opacity:1}}
+</style>
 <div id="mqsplash" role="status" aria-live="polite" aria-label="Cargando Mateo QP">
 <style>
-#mqsplash{position:fixed;inset:0;z-index:2147483000;background:radial-gradient(620px 380px at 50% 38%,rgba(200,16,46,.38),transparent 70%),#0B0B0C;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;overflow:hidden;font-family:"Saira",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;transition:opacity .35s ease,transform .35s ease;-webkit-user-select:none;user-select:none;cursor:pointer}
+#mqsplash{position:fixed;inset:0;z-index:2147483000;background:radial-gradient(620px 380px at 50% 38%,rgba(200,16,46,.38),transparent 70%),#0B0B0C;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;font-family:"Saira",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;transition:opacity .35s ease,transform .35s ease;-webkit-user-select:none;user-select:none;cursor:pointer}
 #mqsplash.mqs-out{opacity:0;transform:scale(1.06);pointer-events:none}
 #mqsplash .mqs-pitch{position:absolute;inset:auto;width:min(150vw,1100px);left:50%;top:50%;transform:translate(-50%,-50%) perspective(700px) rotateX(58deg);opacity:.9}
 #mqsplash .mqs-pitch *{fill:none;stroke:rgba(255,255,255,.16);stroke-width:2;stroke-dasharray:1400;stroke-dashoffset:1400;animation:mqdraw 1.6s ease-out forwards}
 #mqsplash .mqs-pitch .mqs-p2{animation-delay:.2s}#mqsplash .mqs-pitch .mqs-p3{animation-delay:.35s}
 @keyframes mqdraw{to{stroke-dashoffset:0}}
+/* todo lo de la carga va dentro de .mqs-main: al final se apaga entero (sus hijos tienen animación propia y no se podían apagar uno a uno) */
+#mqsplash .mqs-main{position:relative;display:flex;flex-direction:column;align-items:center;gap:14px;transition:opacity .22s ease,transform .3s ease,filter .3s ease}
+#mqsplash.mqs-ready .mqs-main{opacity:0;transform:scale(.9) translateY(-8px);filter:blur(4px)}
 #mqsplash .mqs-stage{position:relative;width:240px;height:130px}
 #mqsplash .mqs-roll{position:absolute;left:50%;top:50%;width:108px;height:108px;margin:-54px 0 0 -54px;animation:mqin 1.05s cubic-bezier(.2,.7,.25,1) both,mqbounce .9s 1.05s ease-in-out infinite}
-#mqsplash .mqs-roll svg{width:100%;height:100%;animation:mqspin .6s linear infinite;filter:drop-shadow(0 10px 18px rgba(0,0,0,.6))}
+#mqsplash .mqs-roll svg.mqs-ballsvg{width:100%;height:100%;animation:mqspin .6s linear infinite;filter:drop-shadow(0 10px 18px rgba(0,0,0,.6))}
 #mqsplash .mqs-trails{position:absolute;right:62%;top:50%;width:120px;height:70px;margin-top:-35px;animation:mqtr 1.05s cubic-bezier(.2,.7,.25,1) both}
 #mqsplash .mqs-trails i{position:absolute;right:0;height:9px;border-radius:9px 0 0 9px;background:linear-gradient(90deg,transparent,#E5233A);animation:mqflick .5s ease-in-out infinite alternate}
 #mqsplash .mqs-trails i:nth-child(1){top:8px;width:78%}#mqsplash .mqs-trails i:nth-child(2){top:30px;width:100%;animation-delay:.12s}#mqsplash .mqs-trails i:nth-child(3){top:52px;width:70%;animation-delay:.24s}
@@ -29,30 +41,65 @@
 @keyframes mqstripe{to{background-position:28px 0}}
 #mqsplash .mqs-row{display:flex;justify-content:space-between;margin-top:8px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#D8D8DE}
 #mqsplash .mqs-row .mqs-pct{font-variant-numeric:tabular-nums;color:#fff}
-#mqsplash .mqs-go{position:absolute;left:0;right:0;top:50%;text-align:center;font-size:54px;font-weight:900;font-style:italic;color:#fff;text-shadow:0 4px 0 #C8102E;opacity:0;transform:scale(.6);transition:opacity .2s,transform .25s cubic-bezier(.3,1.6,.5,1)}
-#mqsplash.mqs-ready .mqs-go{opacity:1;transform:scale(1)}#mqsplash.mqs-ready .mqs-stage,#mqsplash.mqs-ready .mqs-ttl,#mqsplash.mqs-ready .mqs-hud{opacity:.15;transition:opacity .2s}
-#mqsplash .mqs-skip{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom,0px));font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.72)}
+/* «¡A JUGAR!»: centrado de verdad, sobre una franja roja que cruza la pantalla, y con todo lo de detrás ya apagado */
+#mqsplash .mqs-go{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .15s}
+#mqsplash .mqs-go:before{content:"";position:absolute;left:-6%;right:-6%;top:50%;height:112px;margin-top:-56px;background:linear-gradient(90deg,rgba(200,16,46,0),#C8102E 14%,#C8102E 86%,rgba(200,16,46,0));transform:skewY(-5deg) scaleX(0);transition:transform .32s cubic-bezier(.2,.8,.2,1)}
+#mqsplash .mqs-go b{position:relative;font-size:clamp(40px,13vw,64px);line-height:1;font-weight:900;font-style:italic;color:#fff;text-shadow:0 4px 0 #0B0B0C;transform:scale(.5) rotate(-5deg);transition:transform .32s .06s cubic-bezier(.3,1.6,.5,1)}
+#mqsplash .mqs-go small{position:relative;display:none;margin-top:8px;font-size:13px;font-weight:700;letter-spacing:.24em;text-transform:uppercase;color:#FFE7A3;transform:rotate(-5deg)}
+#mqsplash.mqs-ready .mqs-go{opacity:1}
+#mqsplash.mqs-ready .mqs-go:before{transform:skewY(-5deg) scaleX(1)}
+#mqsplash.mqs-ready .mqs-go b{transform:scale(1) rotate(-5deg)}
+#mqsplash .mqs-skip{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom,0px));font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.72);transition:opacity .2s}
+#mqsplash.mqs-ready .mqs-skip{opacity:0}
+/* ===== Navidad (solo en las fechas de MQ_NAVIDAD) ===== */
+#mqsplash.mqs-xmas{background:radial-gradient(620px 380px at 50% 38%,rgba(200,16,46,.34),transparent 70%),radial-gradient(700px 320px at 50% 108%,rgba(16,122,62,.42),transparent 70%),#0B0B0C}
+#mqsplash .mqs-xmasonly{display:none}
+#mqsplash.mqs-xmas .mqs-xmasonly{display:block}
+#mqsplash.mqs-xmas .mqs-go small{display:block}
+#mqsplash .mqs-hat{position:absolute;left:46px;top:-34px;width:66px;height:56px;transform:rotate(22deg);filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))}
+#mqsplash .mqs-fest{margin-top:10px;font-size:13px!important;font-weight:700!important;letter-spacing:.22em!important;color:#FFE7A3!important}
+#mqsplash .mqx-garland{top:env(safe-area-inset-top,0px)}
 @media (prefers-reduced-motion:reduce){#mqsplash *{animation-duration:.01s!important;animation-iteration-count:1!important}}
 </style>
 <svg class="mqs-pitch" viewBox="0 0 400 260" aria-hidden="true"><rect class="mqs-p1" x="10" y="10" width="380" height="240" rx="2"/><line class="mqs-p2" x1="200" y1="10" x2="200" y2="250"/><circle class="mqs-p2" cx="200" cy="130" r="36"/><rect class="mqs-p3" x="10" y="70" width="52" height="120"/><rect class="mqs-p3" x="338" y="70" width="52" height="120"/></svg>
+<div class="mqs-main">
 <div class="mqs-stage"><div class="mqs-trails" aria-hidden="true"><i></i><i></i><i></i></div><div class="mqs-roll" id="mqs-ball" aria-hidden="true"></div></div>
-<div class="mqs-ttl"><b>MATEO QP</b><span>PREPARACIÓN FÍSICA · FÚTBOL</span></div>
+<div class="mqs-ttl"><b>MATEO QP</b><span>PREPARACIÓN FÍSICA · FÚTBOL</span><span class="mqs-xmasonly mqs-fest">✦ Felices fiestas ✦</span></div>
 <div class="mqs-hud"><div class="mqs-bar"><i id="mqs-bar"></i></div><div class="mqs-row"><span id="mqs-tip">Inflando balones…</span><span class="mqs-pct" id="mqs-pct">0%</span></div></div>
-<div class="mqs-go" aria-hidden="true">¡A JUGAR!</div>
+</div>
+<div class="mqs-go" aria-hidden="true"><b>¡A JUGAR!</b><small>y felices fiestas</small></div>
 <small class="mqs-skip">Toca para saltar</small>
 </div>
 <script>
+/* Navidad: del 28 de noviembre al 7 de enero (después de Reyes se quita sola). Para probar: ?navidad=1 o ?navidad=0 en la dirección. */
+window.MQ_NAVIDAD=(function(){var q=/[?&]navidad=([01])/.exec(location.search);if(q)return q[1]==='1';var d=new Date(),m=d.getMonth(),n=d.getDate();return (m===10&&n>=28)||m===11||(m===0&&n<=7);})();
+/* adornos que comparten la pantalla de carga y la app del jugador */
+window.MQX={
+  /* guirnalda de luces del ancho que haga falta (en px, sin escalar) */
+  garland:function(cls){var c=['#E5233A','#2FBF71','#F5C542','#6EC1FF','#FFFFFF'],W=2600,S=74,h='<svg class="mqx-garland '+(cls||'')+'" aria-hidden="true" focusable="false"><path d="M0 4',i,x,t,y,k=0;
+    for(x=0;x<W;x+=S)h+=' Q'+(x+S/2)+' 26 '+(x+S)+' 4';h+='" fill="none" stroke="#1E2A22" stroke-width="2"/>';
+    for(x=S/4;x<W;x+=S/2){t=(x%S)/S;y=4+44*t*(1-t);var col=c[k%c.length];h+='<g transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+')"><rect x="-2" y="-1" width="4" height="4" rx="1" fill="#3A3A3F"/><ellipse class="mqx-b" cx="0" cy="8" rx="3.6" ry="5.2" fill="'+col+'" style="animation-delay:-'+((k*0.37)%1.6).toFixed(2)+'s;filter:drop-shadow(0 0 4px '+col+')"/></g>';k++;}
+    return h+'</svg>';},
+  /* nieve: n copos; el retraso sale de la hora, así al repintar la pantalla siguen cayendo sin saltar */
+  snow:function(n,fall){var h='<div class="mqx-snow" aria-hidden="true">',now=Date.now()/1000,i;
+    for(i=0;i<n;i++){var r=Math.sin(i*12.9898)*43758.5453,f=r-Math.floor(r),s=2+Math.round(f*3),dur=6+((i*7)%9),left=((i*37)%100)+f*2,dx=((i%5)-2)*9;
+      h+='<i style="left:'+left.toFixed(1)+'%;width:'+s+'px;height:'+s+'px;opacity:'+(.5+f*.45).toFixed(2)+';--dx:'+dx+'px;--fall:'+fall+';animation-duration:'+dur+'s;animation-delay:-'+((now+i*3.1)%dur).toFixed(2)+'s"></i>';}
+    return h+'</div>';},
+  hat:function(cls){return '<svg class="'+cls+'" viewBox="0 0 60 50" aria-hidden="true" focusable="false"><path d="M9 40C12 20 28 4 50 7c-6 9-6 21-4 33z" fill="#D21F3C"/><path d="M30 12c6-3 13-5 20-5-2 3-3 6-4 9-5-2-10-3-16-4z" fill="#A8142C" opacity=".6"/><rect x="4" y="35" width="47" height="12" rx="6" fill="#fff"/><circle cx="51" cy="8" r="6.5" fill="#fff"/></svg>';}
+};
 /* Pantalla de carga: unos 3,5 s al abrir la app (toca para saltarla). Se quita sola aunque algo falle. */
 (function(){
   var el=document.getElementById('mqsplash'); if(!el)return;
   function pent(cx,cy,r,a0){var s=[],i,a;for(i=0;i<5;i++){a=(a0+72*i)*Math.PI/180;s.push((cx+r*Math.cos(a)).toFixed(1)+','+(cy+r*Math.sin(a)).toFixed(1));}return s.join(' ');}
   var k,a,seams='',outs='';
   for(k=0;k<5;k++){a=(-90+72*k)*Math.PI/180;seams+='<line x1="'+(15*Math.cos(a)).toFixed(1)+'" y1="'+(15*Math.sin(a)).toFixed(1)+'" x2="'+(31*Math.cos(a)).toFixed(1)+'" y2="'+(31*Math.sin(a)).toFixed(1)+'"/>';outs+='<polygon points="'+pent(48*Math.cos(a),48*Math.sin(a),17,90+72*k)+'"/>';}
-  document.getElementById('mqs-ball').innerHTML='<svg viewBox="-50 -50 100 100"><circle r="50" fill="#0B0B0C"/><circle r="45" fill="#fff"/><clipPath id="mqsc"><circle r="45"/></clipPath><g clip-path="url(#mqsc)" fill="#0B0B0C" stroke="#0B0B0C" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"><polygon points="'+pent(0,0,15,-90)+'"/>'+seams+outs+'</g></svg>';
+  var xmas=!!window.MQ_NAVIDAD;
+  document.getElementById('mqs-ball').innerHTML='<svg class="mqs-ballsvg" viewBox="-50 -50 100 100"><circle r="50" fill="#0B0B0C"/><circle r="45" fill="#fff"/><clipPath id="mqsc"><circle r="45"/></clipPath><g clip-path="url(#mqsc)" fill="#0B0B0C" stroke="#0B0B0C" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"><polygon points="'+pent(0,0,15,-90)+'"/>'+seams+outs+'</g></svg>'+(xmas?MQX.hat('mqs-hat'):'');
+  if(xmas){el.classList.add('mqs-xmas');el.insertAdjacentHTML('afterbegin',MQX.snow(42,'105vh')+MQX.garland());}
   var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches, T=(/^#(rpe|wellness)$/.test(location.hash)||reduce)?900:3200, t0=Date.now(), done=false;
-  var tips=['Inflando balones…','Marcando el campo…','Atando las botas…','Calentando motores…','Saliendo al terreno de juego…'];
+  var tips=xmas?['Colgando las luces…','Envolviendo los conos…','Quemando el turrón…','Escribiendo a los Reyes Magos…','Saliendo al terreno de juego…']:['Inflando balones…','Marcando el campo…','Atando las botas…','Calentando motores…','Saliendo al terreno de juego…'];
   var bar=document.getElementById('mqs-bar'), pct=document.getElementById('mqs-pct'), tip=document.getElementById('mqs-tip');
-  function end(){if(done)return;done=true;el.classList.add('mqs-ready');setTimeout(function(){el.classList.add('mqs-out');setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el);},380);},reduce?120:420);}
+  function end(){if(done)return;done=true;el.classList.add('mqs-ready');setTimeout(function(){el.classList.add('mqs-out');setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el);},380);},reduce?120:650);}
   (function tick(){if(done)return;var p=Math.min(1,(Date.now()-t0)/T),e=1-Math.pow(1-p,2.2),v=Math.round(e*100);bar.style.width=v+'%';pct.textContent=v+'%';tip.textContent=tips[Math.min(tips.length-1,Math.floor(p*tips.length))];if(p>=1){end();return;}setTimeout(tick,60);})();
   el.addEventListener('click',end);
   setTimeout(end,T+2500);
@@ -5935,6 +5982,10 @@ var PL_CSS='html.pl-html{font:-apple-system-body}body.pl-mode{display:block;back
  '.plh{background:radial-gradient(420px 220px at 100% 0,rgba(229,35,58,.55),transparent 70%),#0B0B0C;color:#fff;padding:calc(18px + env(safe-area-inset-top)) 18px 22px;border-radius:0 0 26px 26px;box-shadow:inset 0 -3px 0 #C8102E}'+
  '.plh .k{font:600 .75rem "Saira",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#C4C4CB;display:flex;justify-content:space-between;align-items:center}'+
  '.plh h1{font:800 italic min(1.875rem,44px)/1.05 "Saira",sans-serif;margin:8px 0 2px}.plh p{margin:0;color:#D8D8DE;font-size:.875rem}.plh img{height:34px}'+
+ '.plh{position:relative;overflow:hidden}.plh>*{position:relative}.plh>.mqx-snow,.plh>.mqx-garland{position:absolute}'+
+ '.plh.plx{background:radial-gradient(420px 220px at 100% 0,rgba(229,35,58,.5),transparent 70%),radial-gradient(360px 200px at 0 120%,rgba(16,122,62,.55),transparent 70%),#0B0B0C;padding-bottom:40px}'+
+ '.plh .plx-garland{top:auto;bottom:6px}.plh .plx-fest{color:#FFE7A3;font-weight:700;margin:2px 0 4px}'+
+ '.plx-crest{position:relative;display:inline-block}.plx-hat{position:absolute;width:30px;height:25px;right:-9px;top:-14px;transform:rotate(20deg);filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}'+
  '.plh .out{background:none;border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:10px;min-height:44px;padding:0 10px;font-size:.8125rem}'+
  '.plc{background:#fff;border-radius:20px;margin:14px 14px 0;padding:16px;box-shadow:0 1px 2px rgba(0,0,0,.06),0 12px 28px -18px rgba(0,0,0,.35);scroll-margin-top:12px}'+
  '.plc h2{font:700 1.25rem "Saira",sans-serif;margin:0 0 4px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.plc h2:focus{outline:0}.plc .sub{color:#55555D;font-size:.875rem;margin:0 0 10px}'+
@@ -5990,7 +6041,10 @@ function plJoin(a){return a.length<2?a.join(''):a.slice(0,-1).join(', ')+' y '+a
 function plNeedUpd(){var root=document.getElementById('pl');if(!root)return;var sb=root.querySelector('[data-pl="rpesave"]'),nd=root.querySelector('#pl-rpe-need');if(!sb)return;var needMin=!!root.querySelector('[data-plmin]'),t=plNeedRpe(needMin);sb.disabled=!!t||PL.busy;if(nd){nd.textContent=t;nd.hidden=!t;}}
 function plHead(){
   var me=plMe(),key=TEAM_KEY[me.team],d=new Date(),h=d.getHours(),hi=h<14?'Buenos días':h<21?'Buenas tardes':'Buenas noches';
-  return '<header class="plh"><div class="k"><span>Mateo QP · '+esc(teamName(me.team))+'</span>'+(key?'<img src="'+CREST[key]+'" alt="">':'')+'</div><h1>'+hi+', '+esc(title(String(me.n).split(' ')[0]))+'</h1><p>'+esc(QPDB.statusText().t)+'</p></header>';
+  /* Navidad (fechas en la pantalla de carga, MQ_NAVIDAD): nieve y luces en la cabecera, gorro en el escudo y «Felices fiestas» */
+  var xm=!!(window.MQ_NAVIDAD&&window.MQX), crest=key?'<img src="'+CREST[key]+'" alt="">':'';
+  if(xm&&crest)crest='<span class="plx-crest">'+crest+MQX.hat('plx-hat')+'</span>';
+  return '<header class="plh'+(xm?' plx':'')+'">'+(xm?MQX.snow(22,'190px'):'')+'<div class="k"><span>Mateo QP · '+esc(teamName(me.team))+'</span>'+crest+'</div><h1>'+hi+', '+esc(title(String(me.n).split(' ')[0]))+'</h1>'+(xm?'<p class="plx-fest"><span aria-hidden="true">🎄</span> ¡Felices fiestas!</p>':'')+'<p>'+esc(QPDB.statusText().t)+'</p>'+(xm?MQX.garland('plx-garland'):'')+'</header>';
 }
 var PL_Q=[['f','Fatiga','1 muy fresco · 7 muy cansado'],['s','Sueño','1 dormí genial · 7 fatal'],['e','Estrés','1 nada · 7 mucho'],['d','Dolor muscular','1 nada · 7 mucho']];
 var PL_BORG={0:'Reposo',1:'Muy, muy suave',2:'Suave',3:'Moderado',4:'Algo duro',5:'Duro',6:'Duro',7:'Muy duro',8:'Muy duro',9:'Muy, muy duro',10:'Máximo'};
