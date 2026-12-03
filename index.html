@@ -1626,18 +1626,21 @@ function ingestPlan(payload){
   var col=colFinder(vals);
   var C={t:col('fecha'),team:col('equipo'),ses:col('sesion'),ord:col('orden'),bl:col('bloque'),obj:col('objetivo'),tipo:col('tipo'),ex:col('ejercicio'),desc:col('descripcion'),se:col('series'),re:col('repeticiones'),kg:col('carga'),tw:col('trabajo'),tr:col('pausa'),pct:col('intensidad'),min:col('duracion'),lg:col('largo'),an:col('ancho'),jug:col('jugadores sim'),ne:col('ne ('),dist:col('distancia'),dia:col('dia'),n:col('notas'),parte:col('parte'),rp:col('rpe por'),real:col('minutos reales'),grupo:col('grupo')};
   function g(r,k){var i=C[k];return i<0?'':r[i];}
-  st.pcol={bl:C.bl,ex:C.ex};
+  st.pcol={bl:C.bl,ex:C.ex}; var reals=[];
   vals.slice(1).forEach(function(r,ix){
     var t=cdate(g(r,'t')); if(t==null)return;
-    out.push({t:t,team:String(g(r,'team')||'').trim(),ses:String(g(r,'ses')||'').trim(),ord:num(g(r,'ord')),ix:ix,row:ix+2,bloque:String(g(r,'bl')||'').trim(),obj:String(g(r,'obj')||'').trim(),tipo:String(g(r,'tipo')||'').trim()||'Otro',ex:String(g(r,'ex')||'').trim(),desc:String(g(r,'desc')||'').trim(),
+    var o_={t:t,team:String(g(r,'team')||'').trim(),ses:String(g(r,'ses')||'').trim(),ord:num(g(r,'ord')),ix:ix,row:ix+2,bloque:String(g(r,'bl')||'').trim(),obj:String(g(r,'obj')||'').trim(),tipo:String(g(r,'tipo')||'').trim()||'Otro',ex:String(g(r,'ex')||'').trim(),desc:String(g(r,'desc')||'').trim(),
       se:num(g(r,'se')),re:num(g(r,'re')),kg:num(g(r,'kg')),tw:num(g(r,'tw')),tr:num(g(r,'tr')),pct:num(g(r,'pct')),min:num(g(r,'min')),lg:num(g(r,'lg')),an:num(g(r,'an')),jug:num(g(r,'jug')),ne:num(g(r,'ne')),dist:num(g(r,'dist')),dia:String(g(r,'dia')||'').trim(),n:String(g(r,'n')||'').trim(),
-      parte:String(g(r,'parte')||'').trim(),rp:String(g(r,'rp')||'').trim(),real:num(g(r,'real')),grupo:String(g(r,'grupo')||'').trim()});
+      parte:String(g(r,'parte')||'').trim(),rp:String(g(r,'rp')||'').trim(),real:num(g(r,'real')),grupo:String(g(r,'grupo')||'').trim()};
+    /* fila «Duración real» al final de cada sesión: no es una tarea, es lo que duró de verdad */
+    if(norm(o_.parte)==='duracion real'){if(o_.min!=null&&o_.min>0)reals.push({t:t,team:o_.team,real:o_.min});return;}
+    out.push(o_);
   });
-  st.plan=out; applyRealDur();
+  st.plan=out; st.planReal=reals; applyRealDur();
 }
 /* duración REAL de la sesión: columna «Minutos reales de la sesión» de PLAN (en cualquier fila de ese día y equipo).
    Cambia los minutos del RPE final («Sesión completa») de ese día para el sRPE, salvo si el jugador puso su propia duración. */
-function realDurMap(){var m={};(st.plan||[]).forEach(function(r){if(r.real!=null&&r.real>0){var k=r.t+'|'+norm(r.team);m[k]=Math.max(m[k]||0,r.real);}});return m;}
+function realDurMap(){var m={};(st.plan||[]).concat(st.planReal||[]).forEach(function(r){if(r.real!=null&&r.real>0){var k=r.t+'|'+norm(r.team);m[k]=Math.max(m[k]||0,r.real);}});return m;}
 function realDurOf(t,team){var m=realDurMap();if(team==='AMBOS'){var a=null;TEAMS.forEach(function(x){var v=m[t+'|'+norm(x)];if(v!=null)a=Math.max(a||0,v);});return a;}return m[t+'|'+norm(team)]==null?null:m[t+'|'+norm(team)];}
 function applyRealDur(){
   if(!st.carga||!st.carga.length)return; var m=realDurMap();
@@ -5958,8 +5961,10 @@ function plDay(off){var d=new Date();d.setDate(d.getDate()-off);return Date.UTC(
 function plFlag(k,v){try{if(v===undefined)return localStorage.getItem('mqp-pl-'+k);localStorage.setItem('mqp-pl-'+k,v);}catch(e){return null;}}
 function plMe(){var y=plT('YO')[1]||[];var p=QPDB.profile();return {n:y[0]||p.nombre,team:y[1]||p.equipo};}
 function plSession(t){
-  var plan=plRows('PLAN').filter(function(r){return cdate(plG(r,'fecha'))===t;});
-  var mins=0,real=null,seen={};plan.forEach(function(r){var b=norm(plG(r,'bloque'))+'|'+plG(r,'orden');var m=num(plG(r,'duracion'));if(m!=null)mins+=m;seen[b]=1;var x=num(plG(r,'minutos reales'));if(x!=null&&x>0)real=Math.max(real||0,x);});
+  var plan=plRows('PLAN').filter(function(r){return cdate(plG(r,'fecha'))===t;}), real=null;
+  /* fila «Duración real» al final de la sesión: lo que duró de verdad (no es una tarea) */
+  plan=plan.filter(function(r){if(norm(plG(r,'parte'))!=='duracion real')return true;var x=num(plG(r,'duracion'));if(x!=null&&x>0)real=Math.max(real||0,x);return false;});
+  var mins=0,seen={};plan.forEach(function(r){var b=norm(plG(r,'bloque'))+'|'+plG(r,'orden');var m=num(plG(r,'duracion'));if(m!=null)mins+=m;seen[b]=1;var x=num(plG(r,'minutos reales'));if(x!=null&&x>0)real=Math.max(real||0,x);});
   if(real!=null)mins=real;   /* Mateo puso en microciclos lo que duró de verdad */
   var match=plRows('PARTIDOS').filter(function(r){return cdate(plG(r,'fecha'))===t;})[0]||null;
   var blocks=uniq(plan.map(function(r){return plG(r,'bloque');}).filter(Boolean));
