@@ -1618,22 +1618,35 @@ function carga2objs(vals){
 }
 function ingestCarga(payload){
   var vals=parseValues(payload); hdrState('CARGA',vals,['parte','serie nº'],22);
-  st.carga=carga2objs(vals); st.ccol=carga2objs.cols||null; st.cfull=vals.length>=CARGA_MAX; cWeek();
+  st.carga=carga2objs(vals); st.ccol=carga2objs.cols||null; st.cfull=vals.length>=CARGA_MAX; applyRealDur(); cWeek();
 }
 function ingestPlan(payload){
   var vals=parseValues(payload), out=[]; hdrState('PLAN',vals,['parte','rpe por'],23);
   if(!vals.length){st.plan=out;return;}
   var col=colFinder(vals);
-  var C={t:col('fecha'),team:col('equipo'),ses:col('sesion'),ord:col('orden'),bl:col('bloque'),obj:col('objetivo'),tipo:col('tipo'),ex:col('ejercicio'),desc:col('descripcion'),se:col('series'),re:col('repeticiones'),kg:col('carga'),tw:col('trabajo'),tr:col('pausa'),pct:col('intensidad'),min:col('duracion'),lg:col('largo'),an:col('ancho'),jug:col('jugadores sim'),ne:col('ne ('),dist:col('distancia'),dia:col('dia'),n:col('notas'),parte:col('parte'),rp:col('rpe por'),grupo:col('grupo')};
+  var C={t:col('fecha'),team:col('equipo'),ses:col('sesion'),ord:col('orden'),bl:col('bloque'),obj:col('objetivo'),tipo:col('tipo'),ex:col('ejercicio'),desc:col('descripcion'),se:col('series'),re:col('repeticiones'),kg:col('carga'),tw:col('trabajo'),tr:col('pausa'),pct:col('intensidad'),min:col('duracion'),lg:col('largo'),an:col('ancho'),jug:col('jugadores sim'),ne:col('ne ('),dist:col('distancia'),dia:col('dia'),n:col('notas'),parte:col('parte'),rp:col('rpe por'),real:col('minutos reales'),grupo:col('grupo')};
   function g(r,k){var i=C[k];return i<0?'':r[i];}
   st.pcol={bl:C.bl,ex:C.ex};
   vals.slice(1).forEach(function(r,ix){
     var t=cdate(g(r,'t')); if(t==null)return;
     out.push({t:t,team:String(g(r,'team')||'').trim(),ses:String(g(r,'ses')||'').trim(),ord:num(g(r,'ord')),ix:ix,row:ix+2,bloque:String(g(r,'bl')||'').trim(),obj:String(g(r,'obj')||'').trim(),tipo:String(g(r,'tipo')||'').trim()||'Otro',ex:String(g(r,'ex')||'').trim(),desc:String(g(r,'desc')||'').trim(),
       se:num(g(r,'se')),re:num(g(r,'re')),kg:num(g(r,'kg')),tw:num(g(r,'tw')),tr:num(g(r,'tr')),pct:num(g(r,'pct')),min:num(g(r,'min')),lg:num(g(r,'lg')),an:num(g(r,'an')),jug:num(g(r,'jug')),ne:num(g(r,'ne')),dist:num(g(r,'dist')),dia:String(g(r,'dia')||'').trim(),n:String(g(r,'n')||'').trim(),
-      parte:String(g(r,'parte')||'').trim(),rp:String(g(r,'rp')||'').trim(),grupo:String(g(r,'grupo')||'').trim()});
+      parte:String(g(r,'parte')||'').trim(),rp:String(g(r,'rp')||'').trim(),real:num(g(r,'real')),grupo:String(g(r,'grupo')||'').trim()});
   });
-  st.plan=out;
+  st.plan=out; applyRealDur();
+}
+/* duración REAL de la sesión: columna «Minutos reales de la sesión» de PLAN (en cualquier fila de ese día y equipo).
+   Cambia los minutos del RPE final («Sesión completa») de ese día para el sRPE, salvo si el jugador puso su propia duración. */
+function realDurMap(){var m={};(st.plan||[]).forEach(function(r){if(r.real!=null&&r.real>0){var k=r.t+'|'+norm(r.team);m[k]=Math.max(m[k]||0,r.real);}});return m;}
+function realDurOf(t,team){var m=realDurMap();if(team==='AMBOS'){var a=null;TEAMS.forEach(function(x){var v=m[t+'|'+norm(x)];if(v!=null)a=Math.max(a||0,v);});return a;}return m[t+'|'+norm(team)]==null?null:m[t+'|'+norm(team)];}
+function applyRealDur(){
+  if(!st.carga||!st.carga.length)return; var m=realDurMap();
+  st.carga.forEach(function(o){
+    if(o.min0===undefined)o.min0=o.min;
+    if(norm(o.bloque)!=='sesion completa'||norm(o.n).indexOf('duracion propia')>=0)return;
+    var d=m[o.t+'|'+norm(o.team)], nm=d!=null?d:o.min0;
+    if(nm!==o.min){o.min=nm;calcRow(o);}
+  });
 }
 function ensureHeaders(tab){
   var h=st.hdr[tab]||{}; if(!mcp||h.ok)return Promise.resolve();
@@ -3159,7 +3172,7 @@ function cCampo(D){
   blocks=bordApply(blocks);
   var all=[], i, tu=0, du=0;
   blocks.forEach(function(b){all.push(b); if(b.circ&&b.byS)all.push(cfBlock(b));});
-  if(blocks.length)all.push(finalBlock(blocks));
+  if(blocks.length){var fb=finalBlock(blocks), rd=realDurOf(t,cp.team); if(rd!=null)fb.dur0=rd; all.push(fb);}
   var bh=bHidden(), hidB=all.filter(function(b){return bh[cbk0(b)];});
   all=all.filter(function(b){return hidB.indexOf(b)<0;}); st._hidB=hidB;
   st.avIn=st.avIn||{};
@@ -5935,7 +5948,7 @@ function staffBadge(){
 }
 
 /* ===== Mateo QP · vista del JUGADOR: solo sus datos. Hoy (wellness + RPE) · Mis datos · Puntos ===== */
-var PL={tab:'hoy',wf:{},rpe:null,min:null,day:0,msg:null,busy:false};
+var PL={tab:'hoy',wf:{},rpe:null,min:null,dur:null,day:0,msg:null,busy:false};
 function plOn(){return window.QPDB&&QPDB.role()==='jugador';}
 function plT(name){var t=QPDB.tabs()||{};return t[name]||[];}
 function plCol(v,k){var h=(v[0]||[]).map(norm);for(var i=0;i<h.length;i++){if(h[i].indexOf(k)===0)return i;}return -1;}
@@ -5946,10 +5959,11 @@ function plFlag(k,v){try{if(v===undefined)return localStorage.getItem('mqp-pl-'+
 function plMe(){var y=plT('YO')[1]||[];var p=QPDB.profile();return {n:y[0]||p.nombre,team:y[1]||p.equipo};}
 function plSession(t){
   var plan=plRows('PLAN').filter(function(r){return cdate(plG(r,'fecha'))===t;});
-  var mins=0,seen={};plan.forEach(function(r){var b=norm(plG(r,'bloque'))+'|'+plG(r,'orden');var m=num(plG(r,'duracion'));if(m!=null)mins+=m;seen[b]=1;});
+  var mins=0,real=null,seen={};plan.forEach(function(r){var b=norm(plG(r,'bloque'))+'|'+plG(r,'orden');var m=num(plG(r,'duracion'));if(m!=null)mins+=m;seen[b]=1;var x=num(plG(r,'minutos reales'));if(x!=null&&x>0)real=Math.max(real||0,x);});
+  if(real!=null)mins=real;   /* Mateo puso en microciclos lo que duró de verdad */
   var match=plRows('PARTIDOS').filter(function(r){return cdate(plG(r,'fecha'))===t;})[0]||null;
   var blocks=uniq(plan.map(function(r){return plG(r,'bloque');}).filter(Boolean));
-  return {plan:plan,mins:Math.round(mins),blocks:blocks,match:match};
+  return {plan:plan,mins:Math.round(mins),real:real!=null,blocks:blocks,match:match};
 }
 function plWfDone(t){return plFlag('wf-'+t)||plRows('DATOS').some(function(r){return cdate(plG(r,'fecha'))===t;});}
 /* RPE de ese día ya registrado, lo haya puesto el jugador o Mateo en campo (por bloque, por serie o final): no se pide otra vez */
@@ -6039,7 +6053,8 @@ function plBoot(){
   var live=document.createElement('div');live.id='pl-live';live.className='pl-sr';live.setAttribute('aria-live','polite');document.body.appendChild(live);
   root.addEventListener('click',plClick);
   /* minutos exactos del partido: se apuntan sin repintar (para no perder el teclado) */
-  root.addEventListener('input',function(e){var t=e.target;if(!t.hasAttribute||!t.hasAttribute('data-plmin'))return;var n=Math.round(+t.value);PL.min=n>0&&n<=130?n:null;
+  root.addEventListener('input',function(e){var t=e.target;if(t.hasAttribute&&t.hasAttribute('data-pldur')){var d=Math.round(+t.value);PL.dur=d>=10&&d<=240?d:null;[].forEach.call(root.querySelectorAll('[data-pl="dur"]'),function(b){b.setAttribute('aria-pressed','false');});t.style.borderColor=PL.dur?'#0B0B0C':'#8E8E96';t.style.background=PL.dur?'#0B0B0C':'#fff';t.style.color=PL.dur?'#fff':'#0B0B0C';return;}
+    if(!t.hasAttribute||!t.hasAttribute('data-plmin'))return;var n=Math.round(+t.value);PL.min=n>0&&n<=130?n:null;
     [].forEach.call(root.querySelectorAll('[data-pl="min"]'),function(b){b.setAttribute('aria-pressed','false');});t.style.borderColor=PL.min?'#0B0B0C':'#8E8E96';t.style.background=PL.min?'#0B0B0C':'#fff';t.style.color=PL.min?'#fff':'#0B0B0C';
     var bad=String(t.value).trim()!==''&&PL.min==null;t.setAttribute('aria-invalid',bad?'true':'false');var er=root.querySelector('#pl-min-err');if(er)er.hidden=!bad;
     plNeedUpd();});
@@ -6059,6 +6074,15 @@ function plGo(where){
 }
 /* el botón de enviar dice qué falta (sin esto, «Enviar» desactivado no explica nada) */
 function plNeedWf(){var f=PL_Q.filter(function(q){return PL.wf[q[0]]==null;}).map(function(q){return q[1];});return f.length?'Falta: '+plJoin(f)+'.':'';}
+/* entreno: cuánto duró la sesión. Viene marcado lo del microciclo; si se alargó o se fue antes, lo cambia */
+function plDurQ(S){
+  var base=S.plan.length?S.mins:null, cur=PL.dur!=null?PL.dur:base, opts=[];
+  if(base!=null)[base-15,base,base+10,base+20].forEach(function(x){if(x>0&&opts.indexOf(x)<0)opts.push(x);});
+  else opts=[60,75,90,105];
+  var own=cur!=null&&opts.indexOf(cur)<0;
+  return '<div class="plq" role="group" aria-labelledby="plq-dur"><b id="plq-dur">¿Cuánto duró la sesión?<span>'+(cur==null?'toca o escribe':cur+' min'+(base!=null&&cur===base?(S.real?' (la real)':' (la prevista)'):''))+'</span></b><div class="plchips">'+opts.map(function(x){return '<button data-pl="dur" data-v="'+x+'" aria-pressed="'+(cur===x)+'" aria-label="'+x+' minutos">'+x+' min</button>';}).join('')+
+    '<input data-pldur type="number" inputmode="numeric" min="10" max="240" step="1" placeholder="Otro" aria-label="Otros minutos (de 10 a 240)" value="'+(own?cur:'')+'" style="width:84px;min-height:44px;border-radius:22px;border:1px solid '+(own?'#0B0B0C':'#8E8E96')+';background:'+(own?'#0B0B0C':'#fff')+';color:'+(own?'#fff':'#0B0B0C')+';padding:0 12px;font-weight:600;font-size:1rem"></div></div>';
+}
 function plNeedRpe(needMin){var f=[];if(PL.rpe==null)f.push('el RPE');if(needMin&&PL.min==null)f.push('los minutos');return f.length?(f.length>1||f[0]==='los minutos'?'Faltan ':'Falta ')+plJoin(f)+'.':'';}
 function plJoin(a){return a.length<2?a.join(''):a.slice(0,-1).join(', ')+' y '+a[a.length-1];}
 function plNeedUpd(){var root=document.getElementById('pl');if(!root)return;var sb=root.querySelector('[data-pl="rpesave"]'),nd=root.querySelector('#pl-rpe-need');if(!sb)return;var needMin=!!root.querySelector('[data-plmin]'),t=plNeedRpe(needMin);sb.disabled=!!t||PL.busy;if(nd){nd.textContent=t;nd.hidden=!t;}}
@@ -6087,7 +6111,7 @@ function plHoy(){
   var t=plDay(PL.day),S=plSession(t),done=plRpeDone(t),m=S.match;
   h+='<section class="plc"><h2 id="pl-rpe-h" tabindex="-1">'+(m?'RPE del partido':'RPE final de la sesión')+'</h2><div class="plseg" role="group" aria-label="Día"><button data-pl="day" data-v="0" aria-pressed="'+(PL.day===0)+'">Hoy</button><button data-pl="day" data-v="1" aria-pressed="'+(PL.day===1)+'">Ayer</button></div>';
   if(m)h+='<p class="sub">Partido vs <b>'+esc(plG(m,'rival')||'rival')+'</b>'+(plG(m,'competicion')?' · '+esc(plG(m,'competicion')):'')+'</p>';
-  else h+='<p class="sub">Valora el entrenamiento <b>entero</b>, no solo el último ejercicio. Mejor unos 30 minutos después de acabar.</p>'+(S.plan.length?'<p class="sub" style="margin-top:-4px">'+esc(S.blocks.slice(0,4).join(' · '))+(S.blocks.length>4?'…':'')+' · <b>'+S.mins+' min</b> <span style="color:#62626A">(si la sesión dura más o menos, Mateo pone la duración real)</span></p>':'<p class="sub" style="margin-top:-4px">No hay sesión planificada ese día. Si entrenaste, puedes darlo igual: Mateo pone la duración.</p>');
+  else h+='<p class="sub">Valora el entrenamiento <b>entero</b>, no solo el último ejercicio. Mejor unos 30 minutos después de acabar.</p>'+(S.plan.length?'<p class="sub" style="margin-top:-4px">'+esc(S.blocks.slice(0,4).join(' · '))+(S.blocks.length>4?'…':'')+'</p>':'<p class="sub" style="margin-top:-4px">No hay sesión planificada ese día. Si entrenaste, puedes darlo igual y decir cuánto duró.</p>');
   if(done)h+='<div class="plok">✓ '+(done.own?'RPE enviado':'Mateo ya registró tu RPE final')+(done.rpe!=null?' · '+f1(done.rpe):'')+'. ¡Gracias!</div>';
   else{
     var rq=m?'¿Cómo de duro ha sido el partido?':'¿Cómo de dura ha sido la sesión?';
@@ -6097,6 +6121,7 @@ function plHoy(){
       h+='<div class="plq" role="group" aria-labelledby="plq-min"><b id="plq-min">Minutos que has jugado<span>'+(PL.min==null?'toca o escribe':PL.min===0?'no jugaste':PL.min+' min')+'</span></b><div class="plchips">'+opts.map(function(x){return '<button data-pl="min" data-v="'+x+'" aria-pressed="'+(PL.min===x)+'" aria-label="'+x+' minutos">'+x+'\'</button>';}).join('')+
         '<input data-plmin type="number" inputmode="numeric" min="1" max="130" step="1" placeholder="Otro" aria-label="Otros minutos (de 1 a 130)" aria-describedby="pl-min-err" value="'+(own?PL.min:'')+'" style="width:84px;min-height:44px;border-radius:22px;border:1px solid '+(own?'#0B0B0C':'#8E8E96')+';background:'+(own?'#0B0B0C':'#fff')+';color:'+(own?'#fff':'#0B0B0C')+';padding:0 12px;font-weight:600;font-size:1rem">'+
         '<button data-pl="min" data-v="0" aria-pressed="'+(PL.min===0)+'">No jugué</button></div><p class="plneed" id="pl-min-err" role="alert" hidden style="color:#A9291F">Escribe un número de 1 a 130.</p></div>';}
+    else h+=plDurQ(S);
     var nr=plNeedRpe(needMin);
     h+='<button class="plb" data-pl="rpesave"'+(!nr&&!PL.busy?'':' disabled')+' aria-describedby="pl-rpe-need">'+(m?'Enviar RPE del partido':'Enviar RPE final')+'</button><p class="plneed" id="pl-rpe-need"'+(nr?'':' hidden')+'>'+nr+'</p>';
   }
@@ -6106,7 +6131,7 @@ function plHoy(){
 function plDatos(){
   var h='',W=plRows('DATOS').map(function(r){return {t:cdate(plG(r,'fecha')),i:num(plG(r,'indice')),s:plG(r,'semaforo')};}).filter(function(x){return x.t!=null;}).sort(function(a,b){return b.t-a.t;}).slice(0,10);
   h+='<section class="plc"><h2>Mi wellness</h2><p class="sub">Índice de 4 (mejor) a 28. Últimas respuestas.</p>'+(W.length?W.map(function(x){var c=norm(x.s)==='rojo'?'r':norm(x.s)==='ambar'?'a':'v';return '<div class="plrow"><span>'+esc(wd(x.t)+' '+fs(x.t))+'</span><div class="plbar"><i style="width:'+Math.min(100,((x.i||4)-4)/24*100+4)+'%"></i></div><b>'+(x.i==null?'–':f1(x.i))+'</b><span class="plpill '+c+'">'+esc(x.s||'')+'</span></div>';}).join(''):'<p class="sub">Aún no hay respuestas.</p>')+'</section>';
-  var wk={};plRows('CARGA').forEach(function(r){var t=cdate(plG(r,'fecha')),rp=num(plG(r,'rpe')),mn=num(plG(r,'duracion'));if(t==null||rp==null||mn==null||norm(plG(r,'jugador')).indexOf('todo')===0)return;var w=weekStart(t,0);wk[w]=(wk[w]||0)+rp*mn;});
+  var wk={};plRows('CARGA').forEach(function(r){var t=cdate(plG(r,'fecha')),rp=num(plG(r,'rpe')),mn=num(plG(r,'duracion'));if(t!=null&&norm(plG(r,'bloque'))==='sesion completa'&&norm(plG(r,'notas')).indexOf('duracion propia')<0){var SS=plSession(t);if(SS.real)mn=SS.mins;}if(t==null||rp==null||mn==null||norm(plG(r,'jugador')).indexOf('todo')===0)return;var w=weekStart(t,0);wk[w]=(wk[w]||0)+rp*mn;});
   var ws=Object.keys(wk).map(Number).sort(function(a,b){return b-a;}).slice(0,6),mx=Math.max.apply(null,ws.map(function(w){return wk[w];}).concat([1]));
   h+='<section class="plc"><h2>Mi carga semanal</h2><p class="sub">RPE × minutos (UA) de cada semana.</p>'+(ws.length?ws.map(function(w){return '<div class="plrow"><span>'+fs(w)+'</span><div class="plbar"><i style="width:'+(wk[w]/mx*100)+'%"></i></div><b>'+fi(wk[w])+'</b></div>';}).join(''):'<p class="sub">Aún no hay carga registrada.</p>')+'</section>';
   var E=plRows('EVALUACIONES').filter(function(r){return norm(plG(r,'variable'))==='vift';}).sort(function(a,b){return cdate(plG(b,'fecha'))-cdate(plG(a,'fecha'));});
@@ -6148,7 +6173,8 @@ function plClick(e){
   if(a==='indp'){var qq=String(v).split('|');indStart(qq.slice(1).join('|'),+qq[0]);return;}
   if(a==='wfany'){PL.wfAny=true;plRender();return;}
   if(a==='wf'){var q=v.split('.');PL.wf[q[0]]=+q[1];plRender();return;}
-  if(a==='day'){PL.day=+v;PL.rpe=null;PL.min=null;PL.msg=null;plRender();return;}
+  if(a==='day'){PL.day=+v;PL.rpe=null;PL.min=null;PL.dur=null;PL.msg=null;plRender();return;}
+  if(a==='dur'){PL.dur=+v;plRender();return;}
   if(a==='rpe'){PL.rpe=+v;plRender();return;}
   if(a==='min'){PL.min=+v;plRender();return;}
   var me=plMe();
@@ -6161,9 +6187,9 @@ function plClick(e){
   if(a==='rpesave'){
     var t2=plDay(PL.day),S=plSession(t2),m=S.match,o;
     if(m){var rv=plG(m,'rival'),cp=plG(m,'competicion');o={fecha:fd(t2),team:me.team,j:me.n,tipo:'Partido',ex:'Partido'+(cp?' · '+cp:''),min:PL.min,rpe:PL.rpe,n:rv?'vs '+rv:'',bloque:'Partido'+(rv?' vs '+rv:''),parte:'Partido'};}
-    else o={fecha:fd(t2),team:me.team,j:me.n,tipo:'Otro',ex:'RPE final',min:S.plan.length?S.mins:'',rpe:PL.rpe,bloque:'Sesión completa'};
+    else{var base=S.plan.length?S.mins:null,du=PL.dur!=null?PL.dur:base;o={fecha:fd(t2),team:me.team,j:me.n,tipo:'Otro',ex:'RPE final',min:du==null?'':du,rpe:PL.rpe,bloque:'Sesión completa',n:PL.dur!=null&&PL.dur!==base?'duración propia':''};}
     PL.busy=true;plRender();
-    mcp.callTool(SERVER,'append_values',{spreadsheetId:SHEET_ID,range:'CARGA!A1',values:[sheetRow(o)]}).then(function(){plFlag('rpe-'+t2,'1');PL.rpe=null;PL.min=null;PL.msg={k:'ok',t:'RPE enviado. +1 punto 💪'};},function(er){PL.msg={t:(er&&er.message)||'No se pudo guardar el RPE. Vuelve a tocar «Enviar».'};}).then(function(){PL.busy=false;plRender();});
+    mcp.callTool(SERVER,'append_values',{spreadsheetId:SHEET_ID,range:'CARGA!A1',values:[sheetRow(o)]}).then(function(){plFlag('rpe-'+t2,'1');PL.rpe=null;PL.min=null;PL.dur=null;PL.msg={k:'ok',t:'RPE enviado. +1 punto 💪'};},function(er){PL.msg={t:(er&&er.message)||'No se pudo guardar el RPE. Vuelve a tocar «Enviar».'};}).then(function(){PL.busy=false;plRender();});
   }
 }
 
