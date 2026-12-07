@@ -8,8 +8,10 @@ function av(p) { return '<span class="av" style="background:' + tint(p.nombre) +
 function opt(v, t, sel) { return '<option value="' + esc(v) + '"' + (String(v) === String(sel) ? ' selected' : '') + '>' + esc(t) + '</option>'; }
 function activas() { return DB.injuries.filter(function (i) { return i.estado !== 'alta'; }); }
 function diaLesion(inj) { return diffDays(inj.fecha, todayISO()); }
+/* «Ligamento cruzado anterior (LCA)» → «ligamento cruzado anterior (LCA)»: solo la primera letra, sin tocar las siglas */
+function minus1(t) { t = String(t || ''); return /^[A-ZÁÉÍÓÚÑ]{2}/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1); }
 function musculoN(inj) { var s = struct(inj.estructura) || {}; var m = (s.musculos || []).filter(function (x) { return x.id === inj.musculo; })[0]; return m ? m.n : (s.nombre || inj.estructura); }
-function gradoN(inj) { return inj.sistema === 'munich' ? 'Múnich ' + inj.munich : 'Grado ' + inj.grado; }
+function gradoN(inj) { var tp = (SX(inj.estructura).tipos || []).filter(function (t) { return t.id === inj.tipo; })[0]; if (tp) return tp.nombre; return inj.sistema === 'munich' ? 'Múnich ' + inj.munich : 'Grado ' + inj.grado; }
 function hoySes(inj) { var c = calendario(inj, todayISO(), todayISO())[0]; return c && c.ses ? inj.plan.sesiones[c.ses] : null; }
 function videoTag(e, auto) {
   if (!e.v) return e.url ? '<div class="vph"><a href="' + esc(e.url) + '" target="_blank" rel="noopener">Ver vídeo</a></div>' : '';
@@ -56,7 +58,7 @@ function vInicio() {
   var hoyN = act.filter(hoySes).length;
   var lead = act.length ? '<b>' + act.length + (act.length === 1 ? ' jugador' : ' jugadores') + ' en readaptación</b>' + (hoyN ? ' · hoy entrenan ' + hoyN : ' · hoy nadie tiene sesión') + '.' : 'Pulsa una zona del cuerpo o escribe la estructura lesionada para ver sus apuntes y empezar una readaptación.';
   var list = act.length ? act.sort(function (a, b) { return a.fecha < b.fecha ? 1 : -1; }).map(function (inj) {
-    var p = player(inj.playerId) || { nombre: '?' }, s = hoySes(inj), f = KB.fases[faseActual(inj) - 1];
+    var p = player(inj.playerId) || { nombre: '?' }, s = hoySes(inj), f = fasesDe(inj.estructura)[faseActual(inj) - 1];
     return '<a class="prow" href="#/programa/' + inj.id + '">' + av(p) + '<div class="who"><b>' + esc(p.nombre) + '</b><span>' + esc(musculoN(inj)) + ' ' + esc(inj.lado || '') + ' · ' + esc(gradoN(inj)) + ' · fase ' + f.n + ' ' + esc(f.corto.toLowerCase()) + '</span><br><span>' + (s ? 'Hoy: ' + esc(s.k + ' · ' + s.n) : 'Hoy descansa') + '</span></div><div class="day">' + diaLesion(inj) + '<small>días</small></div></a>';
   }).join('') : '<div class="empty">Nadie en readaptación. Cuando haya un lesionado, pulsa «Nueva lesión».</div>';
   return '<div class="title"><div><h1>Readaptación de lesiones</h1><p class="lead">' + lead + '</p></div><div class="actions"><a class="btn primary" href="#/lesion">Nueva lesión</a></div></div>' +
@@ -89,10 +91,10 @@ function vEstructura(id, tab) {
     (lleno ? '<div class="actions"><a class="btn primary" href="#/lesion?e=' + s.id + '">Nueva lesión de ' + esc(s.nombre.toLowerCase()) + '</a></div>' : '') + '</div>';
   h += '<nav class="tabs" role="tablist">' + T.map(function (t) { return '<a role="tab" href="#/estructura/' + id + '/' + t[0] + '" aria-selected="' + (t[0] === tab) + '">' + t[1] + '</a>'; }).join('') + '</nav>';
   if (tab === 'lesion') h += tLesion(s);
-  else if (tab === 'clasificacion') h += tClasif();
-  else if (tab === 'fases') h += tFases();
+  else if (tab === 'clasificacion') h += s.clasificacion ? tClasifPropia(s) : tClasif();
+  else if (tab === 'fases') h += tFases(s);
   else if (tab === 'ejercicios') h += tEjEstructura(s);
-  else if (tab === 'coadyuvantes') h += tCoad();
+  else if (tab === 'coadyuvantes') h += tCoad(s);
   else if (tab === 'evidencia') h += tEvidencia(s);
   else if (tab === 'general') h += tGeneral();
   else h += tApuntes(s);
@@ -100,10 +102,18 @@ function vEstructura(id, tab) {
 }
 function tLesion(s) {
   var G = KB.general;
-  return '<div class="grid g2"><section class="panel rise"><h2>Músculos</h2><dl class="kv">' + s.musculos.map(function (m) { return '<dt>' + esc(m.n) + '</dt><dd>' + esc(m.t) + '</dd>'; }).join('') + '</dl></section>' +
+  return '<div class="grid g2"><section class="panel rise"><h2>' + (s.etiquetaParte ? 'Estructuras' : 'Músculos') + '</h2><dl class="kv">' + s.musculos.map(function (m) { return '<dt>' + esc(m.n) + '</dt><dd>' + esc(m.t) + '</dd>'; }).join('') + '</dl></section>' +
     '<section class="panel rise"><h2>Mecanismos de lesión</h2><dl class="kv">' + s.mecanismos.map(function (m) { return '<dt>' + esc(m.n) + '</dt><dd>' + esc(m.t) + '</dd>'; }).join('') + '</dl></section>' +
     '<section class="panel rise"><h2>Epidemiología</h2><div class="kpis" style="margin-bottom:12px">' + G.epidemiologia.map(function (e) { return '<div><div class="k">' + esc(e[0]) + '</div><div class="l">' + esc(e[1]) + '</div></div>'; }).join('') + '</div><p>' + esc(s.epidemiologia) + '</p></section>' +
     '<section class="panel rise"><h2>Factores de riesgo</h2><dl class="kv">' + s.riesgo.map(function (r) { return '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('') + '</dl></section></div>';
+}
+/* clasificación propia de una estructura (rodilla): bloques de pares clave-texto o tablas */
+function tClasifPropia(s) {
+  return '<div class="grid g2">' + s.clasificacion.map(function (b) {
+    var body = b.kv ? '<dl class="kv">' + b.kv.map(function (r) { return '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('') + '</dl>' :
+      '<div class="scroll"><table><thead><tr>' + b.cab.map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') + '</tr></thead><tbody>' + b.filas.map(function (r) { return '<tr>' + r.map(function (c, i) { return '<td>' + (i ? esc(c) : '<b>' + esc(c) + '</b>') + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
+    return '<section class="panel rise"><h2>' + esc(b.titulo) + '</h2>' + body + '</section>';
+  }).join('') + '</div>' + (s.tipos ? '<section class="panel" style="margin-top:16px"><h2>Tiempos que usa la periodización</h2><div class="scroll"><table><thead><tr><th>Lesión y cirugía</th><th class="num">Días</th><th>Nota</th></tr></thead><tbody>' + s.tipos.map(function (t) { return '<tr><td><b>' + esc(t.nombre) + '</b></td><td class="num">' + t.dias[0] + '-' + t.dias[1] + '</td><td>' + esc(t.texto || '') + '</td></tr>'; }).join('') + '</tbody></table></div></section>' : '');
 }
 function tClasif() {
   var C = KB.clasificaciones;
@@ -112,14 +122,14 @@ function tClasif() {
     '<section class="panel"><h2>Localización</h2><dl class="kv">' + C.localizacion.map(function (l) { return '<dt>' + esc(l.nombre) + '</dt><dd>' + esc(l.texto) + '</dd>'; }).join('') + '</dl><p class="small mut" style="margin-top:8px">Las letras a, b y c son las de la clasificación británica (BAMIC), que no está en los apuntes del tema.</p></section></div>' +
     '<section class="panel" style="margin-top:16px"><h2>Tiempos por grado</h2><p class="small mut">Cicatrización biológica ≠ vuelta al deporte funcional. El principal predictor de lesión es haberse lesionado antes el mismo músculo.</p><div class="scroll"><table><thead><tr><th>Grado</th><th>Músculo ejemplo</th><th>Cicatrización</th><th>Baja</th><th>Alarga la baja</th><th>Recidiva</th></tr></thead><tbody>' + C.recuperacionPorGrado.map(function (r) { return '<tr>' + r.map(function (c, i) { return '<td>' + (i ? '' : '<b>') + esc(c) + (i ? '' : '</b>') + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div></section>';
 }
-function tFases() {
-  var G = KB.general;
-  var bio = '<section class="panel rise"><h2>Cicatrización muscular</h2><p class="small mut">La biología marca el ritmo, no el dolor ni el calendario.</p><div class="grid g3">' + G.cicatrizacion.map(function (c) { return '<div class="tone"><h3>' + c.nombre + ' · días ' + c.dias[0] + '-' + (c.dias[1] === 90 ? '90+' : c.dias[1]) + '</h3><p class="small">' + esc(c.texto) + '</p><p class="small"><b>' + esc(c.clave) + '</b></p></div>'; }).join('') + '</div></section>';
-  return bio + KB.fases.map(function (f) {
+function tFases(s) {
+  var G = { cicatrizacion: cicatrizDe(s.id) };
+  var bio = '<section class="panel rise"><h2>' + (s.cicatrizacion ? 'Ligamentización del injerto' : 'Cicatrización muscular') + '</h2><p class="small mut">La biología marca el ritmo, no el dolor ni el calendario.</p><div class="grid g3">' + G.cicatrizacion.map(function (c) { return '<div class="tone"><h3>' + c.nombre + ' · días ' + c.dias[0] + '-' + (c.dias[1] === 90 ? '90+' : c.dias[1]) + '</h3><p class="small">' + esc(c.texto) + '</p><p class="small"><b>' + esc(c.clave) + '</b></p></div>'; }).join('') + '</div></section>';
+  return bio + fasesDe(s.id).map(function (f) {
     return '<section class="panel fase rise" style="margin-top:16px"><h3><span class="big" style="font-size:28px">' + f.n + '</span>' + esc(f.nombre) + '<span class="pill">' + esc(f.tiempo) + '</span></h3><div class="cols">' +
       '<div><p class="lbl">Objetivos</p><ul class="clean">' + f.objetivos.map(function (o) { return '<li>' + esc(o) + '</li>'; }).join('') + '</ul></div>' +
       '<div><p class="lbl">Contenidos</p><ul class="clean">' + f.contenidos.map(function (o) { return '<li>' + esc(o) + '</li>'; }).join('') + '</ul></div>' +
-      '<div><p class="lbl">Criterios para avanzar · dolor ' + esc(f.nrs) + '</p><ul class="clean">' + KB.criterios[f.n].map(function (c) { return '<li>' + esc(c.t) + (c.fuente ? ' <span class="mut small">(' + c.fuente + ')</span>' : '') + '</li>'; }).join('') + '</ul></div></div></section>';
+      '<div><p class="lbl">Criterios para avanzar · dolor ' + esc(f.nrs) + '</p><ul class="clean">' + criteriosDe(s.id, f.n).map(function (c) { return '<li>' + esc(c.t) + (c.fuente ? ' <span class="mut small">(' + c.fuente + ')</span>' : '') + '</li>'; }).join('') + '</ul></div></div></section>';
   }).join('') + '<p class="small mut" style="margin-top:12px">La progresión se basa en criterios funcionales, no en días del calendario.</p>';
 }
 function exCard(e, extra) {
@@ -136,8 +146,8 @@ function tEjEstructura(s) {
     return '<section style="margin-bottom:22px"><h2 style="margin-bottom:10px">' + esc(KB.bloques[b]) + '</h2><div class="exgrid">' + xs.map(function (e) { return exCard(e); }).join('') + '</div></section>';
   }).join('');
 }
-function tCoad() {
-  return '<p class="lead mut" style="margin-bottom:14px">Coadyuvantes al ejercicio, nunca sustitutos.</p><div class="grid g2">' + KB.coadyuvantes.map(function (c) { return '<section class="panel rise"><div class="ph"><h2>' + esc(c.n) + '</h2><span>' + (c.fases.length ? c.fases.map(function (n) { return '<span class="pill">F' + n + '</span>'; }).join(' ') : '<span class="pill">Médico</span>') + '</span></div><p>' + esc(c.texto) + '</p></section>'; }).join('') + '</div>';
+function tCoad(s) {
+  return '<p class="lead mut" style="margin-bottom:14px">Coadyuvantes al ejercicio, nunca sustitutos.</p><div class="grid g2">' + coadDe(s.id).map(function (c) { return '<section class="panel rise"><div class="ph"><h2>' + esc(c.n) + '</h2><span>' + (c.fases.length ? c.fases.map(function (n) { return '<span class="pill">F' + n + '</span>'; }).join(' ') : '<span class="pill">Médico</span>') + '</span></div><p>' + esc(c.texto) + '</p></section>'; }).join('') + '</div>';
 }
 function tEvidencia(s) {
   return '<div class="grid g2"><section class="panel"><h2>Lo que dicen las lecturas</h2><ul class="clean">' + s.evidencia.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></section>' +
@@ -202,15 +212,15 @@ function vNuevaLesion(q) {
     '</div></section>' +
     '<section class="panel"><h2>Lesión</h2><div class="form">' +
     '<div class="fld"><label for="le">Estructura</label><select id="le" name="estructura">' + listas.map(function (s) { return opt(s.id, s.nombre, est.id); }).join('') + '</select></div>' +
-    '<div class="fld"><label for="lm">Músculo</label><select id="lm" name="musculo">' + est.musculos.map(function (m) { return opt(m.id, m.n, 'bflh'); }).join('') + '</select></div>' +
+    '<div class="fld"><label for="lm">' + esc(est.etiquetaParte || 'Músculo') + '</label><select id="lm" name="musculo">' + est.musculos.map(function (m) { return opt(m.id, m.n, 'bflh'); }).join('') + '</select></div>' +
     '<div class="fld"><label for="ll">Lado</label><select id="ll" name="lado">' + opt('derecho', 'Derecho', q.lado) + opt('izquierdo', 'Izquierdo', q.lado) + '</select></div>' +
     '<div class="fld"><label for="lf">Fecha de la lesión</label><input id="lf" name="fecha" type="date" required value="' + esc(q.fecha || todayISO()) + '" max="' + todayISO() + '"></div>' +
     '<div class="fld"><label for="lmec">Mecanismo</label><select id="lmec" name="mecanismo">' + est.mecanismos.map(function (m) { return opt(m.id, m.n, 'sprint'); }).join('') + '</select></div>' +
-    '<div class="fld"><label for="lsis">Clasificación</label><select id="lsis" name="sistema" data-act="sistema">' + opt('clinica', 'Grado clínico (I, II, III)', q.munich ? 'munich' : 'clinica') + opt('munich', 'Consenso de Múnich', q.munich ? 'munich' : '') + '</select></div>' +
+    (est.tipos ? '<div class="fld"><label for="ltp">' + esc(est.etiquetaTipo || 'Tipo de lesión') + '</label><select id="ltp" name="tipo">' + est.tipos.map(function (t) { return opt(t.id, t.nombre, q.tipo); }).join('') + '</select><small>' + esc(est.tipos[0].texto || '') + '</small></div><input type="hidden" name="sistema" value="tipo">' : '<div class="fld"><label for="lsis">Clasificación</label><select id="lsis" name="sistema" data-act="sistema">' + opt('clinica', 'Grado clínico (I, II, III)', q.munich ? 'munich' : 'clinica') + opt('munich', 'Consenso de Múnich', q.munich ? 'munich' : '') + '</select></div>' +
     '<div class="fld" id="f-grado"><label for="lg">Grado</label><select id="lg" name="grado">' + KB.clasificaciones.clinica.map(function (g) { return opt(g.id, g.nombre, q.grado || 'II'); }).join('') + '</select></div>' +
-    '<div class="fld" id="f-munich"' + (q.munich ? '' : ' hidden') + '><label for="lmu">Tipo (Múnich)</label><select id="lmu" name="munich">' + KB.clasificaciones.munich.map(function (g) { return opt(g.id, g.nombre, q.munich || '3a'); }).join('') + '</select></div>' +
-    '<div class="fld"><label for="lloc">Localización</label><select id="lloc" name="localizacion">' + KB.clasificaciones.localizacion.map(function (g) { return opt(g.id, g.nombre, 'miofascial'); }).join('') + '</select></div>' +
-    '<div class="fld"><span class="lbl">Antecedentes</span><div class="checks"><label><input type="checkbox" name="previa" value="1">Lesión previa del mismo músculo</label></div></div>' +
+    '<div class="fld" id="f-munich"' + (q.munich ? '' : ' hidden') + '><label for="lmu">Tipo (Múnich)</label><select id="lmu" name="munich">' + KB.clasificaciones.munich.map(function (g) { return opt(g.id, g.nombre, q.munich || '3a'); }).join('') + '</select></div>') +
+    '<div class="fld"><label for="lloc">' + esc(est.etiquetaLoc || 'Localización') + '</label><select id="lloc" name="localizacion">' + localizDe(est.id).map(function (g) { return opt(g.id, g.nombre, 'miofascial'); }).join('') + '</select></div>' +
+    '<div class="fld"><span class="lbl">Antecedentes</span><div class="checks"><label><input type="checkbox" name="previa" value="1">Lesión previa de la misma estructura</label></div></div>' +
     '<div class="fld wide"><label for="ln">Diagnóstico e informe médico</label><textarea id="ln" name="notas" placeholder="Ecografía, RM, longitud de la lesión, dolor a la palpación, lo que diga el médico…">' + esc(q.notas || '') + '</textarea></div>' +
     '</div><div class="actions" style="margin-top:14px"><button class="btn primary">Crear periodización</button></div></section></form>';
 }
@@ -218,14 +228,14 @@ function vNuevaLesion(q) {
 /* ================= PROGRAMA ================= */
 function vPrograma(id, tab) {
   var inj = injury(id); if (!inj) return '<div class="empty">No encuentro esa lesión. <a href="#/">Volver</a></div>';
-  var p = player(inj.playerId) || { nombre: '?' }, n = faseActual(inj), F = fasesFechas(inj), f = F[n - 1], K = KB.fases[n - 1];
+  var p = player(inj.playerId) || { nombre: '?' }, n = faseActual(inj), F = fasesFechas(inj), f = F[n - 1], K = fasesDe(inj.estructura)[n - 1];
   var crit = criteriosEstado(inj, n), faltan = crit.filter(function (c) { return !c.ok; }).length, rts = rtsFecha(inj), hoy = todayISO();
   var finding = inj.estado === 'alta' ? 'Alta el ' + fmt(inj.alta, true) + '.' :
     (hoy > addDays(inj.plan.inicio, 0) && f && f.fin === hoy && faltan ? '<b>La fase ' + n + ' debía haber acabado:</b> faltan ' + faltan + ' criterios, sigue en ella hasta cumplirlos.' :
-      faltan ? 'Faltan <b>' + faltan + ' de ' + crit.length + ' criterios</b> para pasar a ' + (n < 4 ? KB.fases[n].corto.toLowerCase() : 'el alta') + '.' : '<b>Cumple todos los criterios</b> de la fase ' + n + ': puede pasar a ' + (n < 4 ? KB.fases[n].corto.toLowerCase() : 'el alta') + '.');
+      faltan ? 'Faltan <b>' + faltan + ' de ' + crit.length + ' criterios</b> para pasar a ' + (n < 4 ? fasesDe(inj.estructura)[n].corto.toLowerCase() : 'el alta') + '.' : '<b>Cumple todos los criterios</b> de la fase ' + n + ': puede pasar a ' + (n < 4 ? fasesDe(inj.estructura)[n].corto.toLowerCase() : 'el alta') + '.');
   var T = [['plan', 'Periodización'], ['sesiones', 'Sesiones'], ['calendario', 'Calendario'], ['evaluacion', 'Evaluaciones y criterios'], ['exportar', 'Enviar a la app']];
   var h = '<div class="crumbs"><a href="#/jugador/' + p.id + '">' + esc(p.nombre) + '</a> › ' + esc(musculoN(inj)) + '</div>' +
-    '<div class="title"><div style="display:flex;gap:14px;align-items:center">' + av(p) + '<div><h1>' + esc(p.nombre) + ' · ' + esc(musculoN(inj).toLowerCase()) + ' ' + esc(inj.lado) + '</h1><p class="lead">' + esc(gradoN(inj)) + ' · ' + esc(inj.mecanismo) + ' · lesión el ' + fmt(inj.fecha, true) + '. ' + finding + '</p></div></div>' +
+    '<div class="title"><div style="display:flex;gap:14px;align-items:center">' + av(p) + '<div><h1>' + esc(p.nombre) + ' · ' + esc(minus1(musculoN(inj))) + ' ' + esc(inj.lado) + '</h1><p class="lead">' + esc(gradoN(inj)) + ' · ' + esc(inj.mecanismo) + ' · lesión el ' + fmt(inj.fecha, true) + '. ' + finding + '</p></div></div>' +
     '<div class="actions"><a class="btn" href="#/ver/' + id + '">Vista del jugador</a><a class="btn primary" href="#/programa/' + id + '/evaluacion">Registrar evaluación</a></div></div>';
   h += '<div class="panel" style="margin-bottom:16px"><div class="kpis"><div><div class="k">Día ' + diaLesion(inj) + '</div><div class="l">desde la lesión</div></div><div><div class="k">Fase ' + (inj.estado === 'alta' ? '—' : n + ' · ' + esc(K.corto)) + '</div><div class="l">' + (f ? fmt(f.inicio) + ' → ' + fmt(f.fin) : '') + '</div></div><div><div class="k">' + fmt(rts) + '</div><div class="l">vuelta estimada (' + diffDays(inj.fecha, rts) + ' días)</div></div><div><div class="k">' + (hoySes(inj) ? esc(hoySes(inj).k) : 'Descanso') + '</div><div class="l">' + (hoySes(inj) ? 'hoy: ' + esc(hoySes(inj).n.toLowerCase()) : 'hoy') + '</div></div></div>' + timeline(inj) + '</div>';
   h += '<nav class="tabs" role="tablist">' + T.map(function (t) { return '<a role="tab" href="#/programa/' + id + '/' + t[0] + '" aria-selected="' + (t[0] === tab) + '">' + t[1] + '</a>'; }).join('') + '</nav>';
@@ -238,29 +248,29 @@ function vPrograma(id, tab) {
 }
 function timeline(inj) {
   var F = fasesFechas(inj), ini = inj.plan.inicio, fin = F[F.length - 1].fin, tot = diffDays(ini, fin) + 1, hoy = todayISO(), n = faseActual(inj);
-  var segs = F.map(function (f) { var cls = inj.estado === 'alta' || f.n < n ? 'past' : f.n === n ? 'now' : ''; return '<div class="seg ' + cls + '" style="--w:' + f.dias + '"><b>' + f.n + ' · ' + esc(KB.fases[f.n - 1].corto) + '</b><span>' + fmt(f.inicio) + ' · ' + f.dias + ' d</span></div>'; }).join('');
+  var segs = F.map(function (f) { var cls = inj.estado === 'alta' || f.n < n ? 'past' : f.n === n ? 'now' : ''; return '<div class="seg ' + cls + '" style="--w:' + f.dias + '"><b>' + f.n + ' · ' + esc(fasesDe(inj.estructura)[f.n - 1].corto) + '</b><span>' + fmt(f.inicio) + ' · ' + f.dias + ' d</span></div>'; }).join('');
   var pos = hoy >= ini && hoy <= fin ? '<div class="today" style="left:' + (diffDays(ini, hoy) + 0.5) / tot * 100 + '%" title="Hoy"></div>' : '';
-  var bio = KB.general.cicatrizacion.map(function (c) { var a = Math.max(0, c.dias[0] - 1), b = Math.min(tot, c.id === 'remodelacion' ? tot : c.dias[1] - 1); return b > a ? '<div style="--w:' + (b - a) + '">' + c.nombre + '</div>' : ''; }).join('');
+  var bio = cicatrizDe(inj.estructura).map(function (c, ci, CC) { var a = Math.max(0, c.dias[0] - 1), b = Math.min(tot, ci === CC.length - 1 ? tot : c.dias[1] - 1); return b > a ? '<div style="--w:' + (b - a) + '">' + c.nombre + '</div>' : ''; }).join('');
   return '<div class="tl" aria-label="Fases de la readaptación">' + segs + pos + '</div><div class="bio" aria-label="Fases de cicatrización">' + bio + '</div>';
 }
 function tPlan(inj) {
   var P = inj.plan, F = fasesFechas(inj), n = faseActual(inj);
-  var exp = '<section class="panel"><h2>Cómo lo he calculado</h2><p>Base: ' + P.base[0] + '-' + P.base[1] + ' días (' + esc(gradoN(inj)) + ', apuntes del tema 2) → media ' + Math.round((P.base[0] + P.base[1]) / 2) + ' días.</p>' +
+  var exp = '<section class="panel"><h2>Cómo lo he calculado</h2><p>Base: ' + P.base[0] + '-' + P.base[1] + ' días (' + esc(gradoN(inj)) + ', apuntes de la asignatura) → media ' + Math.round((P.base[0] + P.base[1]) / 2) + ' días.</p>' +
     (P.factores.length ? '<ul class="clean">' + P.factores.map(function (x) { return '<li>' + esc(x.t) + ': ×' + String(x.f).replace('.', ',') + '</li>'; }).join('') + '</ul>' : '<p class="mut">Sin factores que alarguen la baja.</p>') +
-    '<p style="margin-top:8px"><b>Total estimado: ' + P.total + ' días</b>, repartidos 15 % · 30 % · 35 % · 20 % entre las cuatro fases, con mínimos por fase.</p><p class="small mut">Es una estimación: el jugador avanza cuando cumple los criterios. Si no los cumple, la fase se alarga sola y el resto se corre.</p>' +
+    '<p style="margin-top:8px"><b>Total estimado: ' + P.total + ' días</b>, repartidos ' + fasesDe(inj.estructura).map(function (f) { return Math.round(f.peso * 100) + ' %'; }).join(' · ') + ' entre las cuatro fases, con mínimos por fase.</p><p class="small mut">Es una estimación: el jugador avanza cuando cumple los criterios. Si no los cumple, la fase se alarga sola y el resto se corre.</p>' +
     (inj.notas ? '<p class="lbl" style="margin-top:10px">Informe médico</p><p class="note">' + esc(inj.notas) + '</p>' : '') + '</section>';
   var fases = '<section class="panel"><h2>Duración de cada fase</h2><div class="scroll"><table class="edit"><thead><tr><th>Fase</th><th>Fechas</th><th class="num">Días</th></tr></thead><tbody>' + F.map(function (f, i) {
     var done = f.n < n || inj.estado === 'alta';
-    return '<tr><td><b>' + f.n + ' · ' + esc(KB.fases[f.n - 1].nombre) + '</b>' + (f.n === n && inj.estado !== 'alta' ? ' <span class="pill red">ahora</span>' : '') + '</td><td>' + fmt(f.inicio) + ' → ' + fmt(f.fin) + '</td><td class="num" style="width:110px">' + (done ? f.dias : '<input type="number" min="1" max="200" value="' + P.fases[i].dias + '" data-fdias="' + i + '" aria-label="Días de la fase ' + f.n + '">') + '</td></tr>';
+    return '<tr><td><b>' + f.n + ' · ' + esc(fasesDe(inj.estructura)[f.n - 1].nombre) + '</b>' + (f.n === n && inj.estado !== 'alta' ? ' <span class="pill red">ahora</span>' : '') + '</td><td>' + fmt(f.inicio) + ' → ' + fmt(f.fin) + '</td><td class="num" style="width:110px">' + (done ? f.dias : '<input type="number" min="1" max="200" value="' + P.fases[i].dias + '" data-fdias="' + i + '" aria-label="Días de la fase ' + f.n + '">') + '</td></tr>';
   }).join('') + '</tbody></table></div>' +
     '<div class="actions" style="margin-top:12px"><button class="btn" data-act="regen" data-id="' + inj.id + '">Recalcular desde la lesión</button><button class="btn ghost" data-act="dellesion" data-id="' + inj.id + '">Borrar esta lesión</button></div><p class="small mut" style="margin-top:6px">«Recalcular» rehace fases y sesiones con los datos de la lesión y borra tus cambios en las sesiones.</p></section>';
-  var K = KB.fases[n - 1];
-  var obj = inj.estado === 'alta' ? '' : '<section class="panel" style="grid-column:1/-1"><h2>Fase ' + n + ' · ' + esc(K.nombre) + '</h2><div class="grid g3"><div><p class="lbl">Objetivos</p><ul class="clean">' + K.objetivos.map(function (o) { return '<li>' + esc(o) + '</li>'; }).join('') + '</ul></div><div><p class="lbl">Contenidos</p><ul class="clean">' + K.contenidos.map(function (o) { return '<li>' + esc(o) + '</li>'; }).join('') + '</ul></div><div><p class="lbl">Coadyuvantes de esta fase</p><ul class="clean">' + KB.coadyuvantes.filter(function (c) { return c.fases.indexOf(n) >= 0; }).map(function (c) { return '<li><b>' + esc(c.n) + '.</b> ' + esc(c.texto) + '</li>'; }).join('') + '</ul></div></div></section>';
+  var K = fasesDe(inj.estructura)[n - 1];
+  var obj = inj.estado === 'alta' ? '' : '<section class="panel" style="grid-column:1/-1"><h2>Fase ' + n + ' · ' + esc(K.nombre) + '</h2><div class="grid g3"><div><p class="lbl">Objetivos</p><ul class="clean">' + K.objetivos.map(function (o) { return '<li>' + esc(o) + '</li>'; }).join('') + '</ul></div><div><p class="lbl">Contenidos</p><ul class="clean">' + K.contenidos.map(function (o) { return '<li>' + esc(o) + '</li>'; }).join('') + '</ul></div><div><p class="lbl">Coadyuvantes de esta fase</p><ul class="clean">' + coadDe(inj.estructura).filter(function (c) { return c.fases.indexOf(n) >= 0; }).map(function (c) { return '<li><b>' + esc(c.n) + '.</b> ' + esc(c.texto) + '</li>'; }).join('') + '</ul></div></div></section>';
   return '<div class="grid g2">' + exp + fases + obj + '</div>';
 }
 function tSesiones(inj) {
   var P = inj.plan, n = faseActual(inj);
-  return KB.fases.map(function (f) {
+  return fasesDe(inj.estructura).map(function (f) {
     var keys = Object.keys(P.sesiones).filter(function (k) { return P.sesiones[k].fase === f.n; });
     var pool = allEx().filter(function (e) { return e.f.indexOf(f.n) >= 0 && ((e.e || []).indexOf(inj.estructura) >= 0 || (e.e || []).indexOf('*') >= 0); });
     return '<section class="panel" style="margin-bottom:16px"' + (f.n === n ? ' id="fase-actual"' : '') + '><div class="ph"><h2>Fase ' + f.n + ' · ' + esc(f.corto) + (f.n === n && inj.estado !== 'alta' ? ' <span class="pill red">ahora</span>' : '') + '</h2><button class="btn sm" data-act="addses" data-id="' + inj.id + '" data-f="' + f.n + '">Añadir sesión</button></div>' +
@@ -303,11 +313,11 @@ function tEvaluacion(inj) {
   var cl = inj.estado === 'alta' ? '<div class="empty">Ya tiene el alta.</div>' : '<ul class="crit">' + crit.map(function (c) {
     var st = c.auto === true ? '<span class="st ok" title="Cumple según la última evaluación">✓</span>' : c.auto === false && !c.man ? '<span class="st no" title="No cumple según la última evaluación">✕</span>' : c.ok ? '<span class="st ok">✓</span>' : '<span class="st">·</span>';
     return '<li>' + st + '<div style="flex:1">' + esc(c.c.t) + (c.auto != null ? '<div class="small mut">' + (c.auto ? 'Cumple con la última evaluación' : 'No cumple con la última evaluación') + '</div>' : '') + '</div><label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-chk="' + n + '|' + c.c.id + '"' + (c.man ? ' checked' : '') + '>Lo doy por bueno</label></li>';
-  }).join('') + '</ul><div class="actions" style="margin-top:12px"><button class="btn ' + (faltan ? '' : 'primary') + '" data-act="pasar" data-id="' + inj.id + '"' + '>' + (n < 4 ? 'Pasar a la fase ' + (n + 1) + ' (' + KB.fases[n].corto.toLowerCase() + ') desde hoy' : 'Dar el alta hoy') + '</button>' + (faltan ? '<span class="small mut">Faltan ' + faltan + ' criterios: te pediré confirmación.</span>' : '') + '</div>';
+  }).join('') + '</ul><div class="actions" style="margin-top:12px"><button class="btn ' + (faltan ? '' : 'primary') + '" data-act="pasar" data-id="' + inj.id + '"' + '>' + (n < 4 ? 'Pasar a la fase ' + (n + 1) + ' (' + fasesDe(inj.estructura)[n].corto.toLowerCase() + ') desde hoy' : 'Dar el alta hoy') + '</button>' + (faltan ? '<span class="small mut">Faltan ' + faltan + ' criterios: te pediré confirmación.</span>' : '') + '</div>';
   var form = '<form data-form="eval" data-id="' + inj.id + '" class="form"><div class="fld"><label for="ef">Fecha</label><input id="ef" type="date" name="fecha" value="' + todayISO() + '" max="' + todayISO() + '"></div>' +
-    KB.tests.map(function (t) { return '<div class="fld"><label for="t-' + t.id + '">' + esc(t.n) + (t.u ? ' (' + t.u + ')' : '') + '</label>' + (t.tipo === 'sel' ? '<select id="t-' + t.id + '" name="' + t.id + '">' + opt('', '—') + t.op.map(function (o) { return opt(o, o); }).join('') + '</select>' : '<input id="t-' + t.id + '" name="' + t.id + '" type="number" step="any" min="' + t.min + '" max="' + t.max + '" inputmode="decimal">') + (t.ayuda ? '<small>' + esc(t.ayuda) + '</small>' : '') + '</div>'; }).join('') +
+    testsDe(inj.estructura).map(function (t) { return '<div class="fld"><label for="t-' + t.id + '">' + esc(t.n) + (t.u ? ' (' + t.u + ')' : '') + '</label>' + (t.tipo === 'sel' ? '<select id="t-' + t.id + '" name="' + t.id + '">' + opt('', '—') + t.op.map(function (o) { return opt(o, o); }).join('') + '</select>' : '<input id="t-' + t.id + '" name="' + t.id + '" type="number" step="any" min="' + t.min + '" max="' + t.max + '" inputmode="decimal">') + (t.ayuda ? '<small>' + esc(t.ayuda) + '</small>' : '') + '</div>'; }).join('') +
     '<div class="fld wide"><label for="en">Notas (respuesta a las 24 h, RPE de la sesión, sensaciones)</label><textarea id="en" name="notas" style="min-height:70px"></textarea></div><div class="actions"><button class="btn primary">Guardar evaluación</button></div></form>';
-  var tabla = E.length ? '<div class="scroll"><table><thead><tr><th>Fecha</th>' + KB.tests.map(function (t) { return '<th class="num">' + esc(t.n.split(' (')[0]) + '</th>'; }).join('') + '<th>Notas</th><th></th></tr></thead><tbody>' + E.map(function (e) { return '<tr><td>' + fmt(e.fecha) + '</td>' + KB.tests.map(function (t) { return '<td class="num">' + (e[t.id] == null || e[t.id] === '' ? '<span class="mut">—</span>' : esc(e[t.id]) + (t.u && t.tipo === 'num' ? ' ' + t.u : '')) + '</td>'; }).join('') + '<td class="small">' + esc(e.notas || '') + '</td><td><button class="btn sm ghost" data-act="delev" data-id="' + inj.id + '" data-f="' + e.id + '" aria-label="Borrar evaluación del ' + fmt(e.fecha) + '">✕</button></td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="empty">Sin evaluaciones. Mendiguchia las hacía al principio y al final de cada semana.</div>';
+  var tabla = E.length ? '<div class="scroll"><table><thead><tr><th>Fecha</th>' + testsDe(inj.estructura).map(function (t) { return '<th class="num">' + esc(t.n.split(' (')[0]) + '</th>'; }).join('') + '<th>Notas</th><th></th></tr></thead><tbody>' + E.map(function (e) { return '<tr><td>' + fmt(e.fecha) + '</td>' + testsDe(inj.estructura).map(function (t) { return '<td class="num">' + (e[t.id] == null || e[t.id] === '' ? '<span class="mut">—</span>' : esc(e[t.id]) + (t.u && t.tipo === 'num' ? ' ' + t.u : '')) + '</td>'; }).join('') + '<td class="small">' + esc(e.notas || '') + '</td><td><button class="btn sm ghost" data-act="delev" data-id="' + inj.id + '" data-f="' + e.id + '" aria-label="Borrar evaluación del ' + fmt(e.fecha) + '">✕</button></td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="empty">Sin evaluaciones. Mendiguchia las hacía al principio y al final de cada semana.</div>';
   return '<div class="grid g2"><section class="panel"><h2>Criterios de la fase ' + n + '</h2>' + cl + (UI.msg ? '<div class="toast">' + esc(UI.msg) + '</div>' : '') + '</section><section class="panel"><h2>Nueva evaluación</h2>' + form + '</section></div><section class="panel" style="margin-top:16px"><h2>Historial</h2>' + tabla + '</section>';
 }
 function tExportar(inj) {
@@ -315,14 +325,14 @@ function tExportar(inj) {
   var falta = !p.alias ? '<div class="toast err">Falta el nombre del jugador en Mateo QP (como en ACCESOS). <a href="#/jugador/' + p.id + '">Ponlo aquí</a>; si no, la app no le enseñará el programa.</div>' : '';
   var blk = function (tab, rows, txt) { return '<section class="panel" style="margin-bottom:14px"><div class="ph"><h2>' + tab + '</h2><span class="small mut">' + rows.length + ' filas</span></div><p class="small">' + txt + '</p><pre class="tsv">' + esc(tsv(rows)) + '</pre><div class="actions"><button class="btn sm dark" data-act="copiar" data-tab="' + tab + '">Copiar para pegar en la hoja</button><button class="btn sm" data-act="csv" data-tab="' + tab + '">Descargar .csv</button></div></section>'; };
   return '<div class="grid g2" style="margin-bottom:16px"><section class="panel"><h2>Cómo le llega al jugador</h2><ol class="clean"><li>Abre la hoja «Programas individuales · Mateo QP».</li><li>Pega cada bloque en la primera fila vacía de su pestaña (PROGRAMAS, ORGANIZACIÓN y JUGADORES).</li><li>El jugador lo verá en su app como un programa individual: cada día su sesión, serie a serie, y quedará en REGISTRO y en CARGA.</li></ol><p class="small mut">También me lo puedes pedir a mí y lo subo yo a la hoja.</p>' + falta + (UI.msg ? '<div class="toast">' + esc(UI.msg) + '</div>' : '') + '</section>' +
-    '<section class="panel"><h2>Qué se envía</h2><div class="form"><div class="fld"><label for="xd">Desde</label><input id="xd" type="date" data-act="desde" value="' + desde + '"></div></div><p style="margin-top:10px"><b>' + X.sesiones + ' sesiones</b> (una por semana y tipo, con su RPE de esa semana) en <b>' + X.dias + ' días</b> de entreno.</p><div class="actions"><button class="btn" data-act="json" data-id="' + inj.id + '">Descargar el programa completo (.json)</button><a class="btn" href="#/ver/' + inj.id + '">Hoja para el jugador</a></div></section></div>' +
+    '<section class="panel"><h2>Qué se envía</h2><p class="small mut">Las próximas 8 semanas (y la última pasada). Con la conexión puesta, se renueva sola cada semana.</p><div class="form"><div class="fld"><label for="xd">Desde</label><input id="xd" type="date" data-act="desde" value="' + desde + '"></div></div><p style="margin-top:10px"><b>' + X.sesiones + ' sesiones</b> (una por semana y tipo, con su RPE de esa semana) en <b>' + X.dias + ' días</b> de entreno.</p><div class="actions"><button class="btn" data-act="json" data-id="' + inj.id + '">Descargar el programa completo (.json)</button><a class="btn" href="#/ver/' + inj.id + '">Hoja para el jugador</a></div></section></div>' +
     blk('PROGRAMAS', X.PROGRAMAS, 'Los ejercicios de cada sesión. El vídeo sale si le pones enlace al ejercicio en «Ejercicios».') + blk('ORGANIZACIÓN', X['ORGANIZACIÓN'], 'Qué sesión toca cada día. «Organizar» en la hoja respeta estas sesiones y rellena el resto de columnas.') + blk('JUGADORES', X.JUGADORES, 'Si el jugador ya está en esta pestaña, cambia solo «Programa activo» y «Sesiones por semana».');
 }
 
 /* ================= VISTA DEL JUGADOR (imprimible) ================= */
 function vVerJugador(id) {
   var inj = injury(id); if (!inj) return '<div class="empty">No encuentro esa lesión.</div>';
-  var p = player(inj.playerId) || {}, hoy = todayISO(), sem = calendario(inj, hoy, addDays(hoy, 6)), n = faseActual(inj), K = KB.fases[n - 1];
+  var p = player(inj.playerId) || {}, hoy = todayISO(), sem = calendario(inj, hoy, addDays(hoy, 6)), n = faseActual(inj), K = fasesDe(inj.estructura)[n - 1];
   var cards = sem.filter(function (c) { return c.ses; }).map(function (c) {
     var s = inj.plan.sesiones[c.ses];
     return '<article class="sescard"><div class="ph"><h2>' + esc(fmt(c.fecha, true)) + ' · ' + esc(s.k + ' ' + s.n) + '</h2><span class="pill">Fase ' + c.fase + ' · semana ' + (c.semana + 1) + '</span></div><ol>' + s.items.map(function (it) {
@@ -402,7 +412,7 @@ document.addEventListener('click', function (e) {
   if (a === 'pasar') {
     var n = faseActual(inj), falt = criteriosEstado(inj, n).filter(function (c) { return !c.ok; }).length;
     if (falt && !confirm('Faltan ' + falt + ' criterios de la fase ' + n + '. ¿Pasar igualmente?')) return;
-    pasarFase(inj, todayISO()); UI.msg = inj.estado === 'alta' ? 'Alta registrada. Mantén el Nordic 1-2 veces por semana.' : 'Desde hoy está en la fase ' + inj.fase + '. Vuelve a enviar el programa a la app.'; save(); if(inj.estado==='alta'){if(raCfg().key)raSendClear(inj).catch(function(x){RA_SYNC.error=x.message;RA_SYNC.dirty=true});else{RA_SYNC.unsent=RA_SYNC.unsent||{};RA_SYNC.unsent[inj.id]=true;RA_SYNC.dirty=true;raPersistState()}} return rerender();
+    pasarFase(inj, todayISO()); UI.msg = inj.estado === 'alta' ? (inj.estructura === 'rodilla' ? 'Alta registrada. Mantén el programa neuromuscular preventivo al menos 2 veces por semana.' : 'Alta registrada. Mantén el Nordic 1-2 veces por semana.') : 'Desde hoy está en la fase ' + inj.fase + '. Vuelve a enviar el programa a la app.'; save(); if(inj.estado==='alta'){if(raCfg().key)raSendClear(inj).catch(function(x){RA_SYNC.error=x.message;RA_SYNC.dirty=true});else{RA_SYNC.unsent=RA_SYNC.unsent||{};RA_SYNC.unsent[inj.id]=true;RA_SYNC.dirty=true;raPersistState()}} return rerender();
   }
   if (a === 'delev') { inj.evals = (inj.evals || []).filter(function (x) { return x.id !== b.getAttribute('data-f'); }); save(); return rerender(); }
   if (a === 'addses') { var f = +b.getAttribute('data-f'), L = 'ABCDEFGH', ks = Object.keys(inj.plan.sesiones).filter(function (k) { return inj.plan.sesiones[k].fase === f; }), k = 'F' + f + '-' + L[ks.length] + Date.now().toString(36).slice(-3); inj.plan.sesiones[k] = { fase: f, k: L[ks.length] || 'X', n: 'Sesión nueva', items: [] }; save(); return rerender(); }
@@ -431,12 +441,12 @@ document.addEventListener('submit', function (e) {
     var pid = v('playerId');
     if (pid === '__nuevo') { if (!v('nuevoNombre')) { alert('Escribe el nombre del jugador nuevo.'); return; } var np = { id: uid('p'), nombre: v('nuevoNombre'), alias: v('nuevoAlias'), equipo: v('nuevoEquipo') }; DB.players.push(np); pid = np.id; }
     var dias = fd.getAll('dias').map(Number); if (!dias.length) { alert('Marca al menos un día de entreno.'); return; }
-    var inj = { id: uid('l'), playerId: pid, estructura: v('estructura'), musculo: v('musculo'), lado: v('lado'), fecha: v('fecha'), mecanismo: v('mecanismo'), sistema: v('sistema'), grado: v('grado'), munich: v('munich'), localizacion: v('localizacion'), previa: !!fd.get('previa'), notas: v('notas'), dias: dias, partido: v('partido') === '' ? null : +v('partido'), estado: 'activa', fase: 1, real: {}, evals: [], checks: {}, creada: todayISO() };
+    var inj = { id: uid('l'), playerId: pid, estructura: v('estructura'), musculo: v('musculo'), lado: v('lado'), fecha: v('fecha'), mecanismo: v('mecanismo'), sistema: v('sistema'), tipo: v('tipo'), grado: v('grado'), munich: v('munich'), localizacion: v('localizacion'), previa: !!fd.get('previa'), notas: v('notas'), dias: dias, partido: v('partido') === '' ? null : +v('partido'), estado: 'activa', fase: 1, real: {}, evals: [], checks: {}, creada: todayISO() };
     inj.plan = generar(inj); DB.injuries.push(inj); RA_SYNC.pending = (RA_SYNC.pending || []).filter(function (x) { return !x.p || x.p.id !== pid; }); save(); RA_SYNC.dirty = true; setTimeout(function(){raPull().then(function(){return raAvailability(inj,'Lesionado')}).catch(function(x){RA_SYNC.error=x.message})},2500); location.hash = '#/programa/' + inj.id; return;
   }
   if (kind === 'eval') {
     var inj2 = injury(f.getAttribute('data-id')), ev = { id: uid('e'), fecha: v('fecha') || todayISO(), notas: v('notas') };
-    KB.tests.forEach(function (t) { var x = v(t.id); ev[t.id] = x === '' ? null : t.tipo === 'num' ? +x.replace(',', '.') : x; });
+    testsDe(inj2.estructura).forEach(function (t) { var x = v(t.id); ev[t.id] = x === '' ? null : t.tipo === 'num' ? +x.replace(',', '.') : x; });
     if (ev.eprAfecto != null && ev.eprSano) ev.epr = Math.round(ev.eprAfecto / ev.eprSano * 100);
     (inj2.evals = inj2.evals || []).push(ev); UI.msg = 'Evaluación guardada.'; save(); return rerender();
   }

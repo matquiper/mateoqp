@@ -156,13 +156,13 @@ var KB = {
     { id: 'nrsReposo', n: 'Dolor en reposo', u: '/10', tipo: 'num', min: 0, max: 10 },
     { id: 'nrsEjercicio', n: 'Dolor en ejercicio', u: '/10', tipo: 'num', min: 0, max: 10 },
     { id: 'marcha', n: 'Marcha', tipo: 'sel', op: ['sin dolor', 'con dolor', 'cojera'] },
-    { id: 'lsi90', n: 'Fuerza isométrica 90/90 (lesionado/sano)', u: '%', tipo: 'num', min: 0, max: 150, ayuda: 'Dinamómetro manual, galga o electromecánica. LSI = lesionado / sano × 100.' },
-    { id: 'lsi15', n: 'Fuerza isométrica rodilla a 15° (lesionado/sano)', u: '%', tipo: 'num', min: 0, max: 150 },
-    { id: 'eprAfecto', n: 'Elevación pierna recta · lesionado', u: '°', tipo: 'num', min: 0, max: 150 },
-    { id: 'eprSano', n: 'Elevación pierna recta · sano', u: '°', tipo: 'num', min: 0, max: 150 },
+    { id: 'lsi90', e: ['isquiosurales'], n: 'Fuerza isométrica 90/90 (lesionado/sano)', u: '%', tipo: 'num', min: 0, max: 150, ayuda: 'Dinamómetro manual, galga o electromecánica. LSI = lesionado / sano × 100.' },
+    { id: 'lsi15', e: ['isquiosurales'], n: 'Fuerza isométrica rodilla a 15° (lesionado/sano)', u: '%', tipo: 'num', min: 0, max: 150 },
+    { id: 'eprAfecto', e: ['isquiosurales'], n: 'Elevación pierna recta · lesionado', u: '°', tipo: 'num', min: 0, max: 150 },
+    { id: 'eprSano', e: ['isquiosurales'], n: 'Elevación pierna recta · sano', u: '°', tipo: 'num', min: 0, max: 150 },
     { id: 'lsiCmj', n: 'CMJ unipodal (lesionado/sano)', u: '%', tipo: 'num', min: 0, max: 150 },
     { id: 'sprint', n: 'Sprint (velocidad respecto a su máxima)', u: '%', tipo: 'num', min: 0, max: 110 },
-    { id: 'hTest', n: 'H-test de Askling', tipo: 'sel', op: ['negativo', 'positivo'] }
+    { id: 'hTest', e: ['isquiosurales'], n: 'H-test de Askling', tipo: 'sel', op: ['negativo', 'positivo'] }
   ],
 
   /* ---------- COADYUVANTES (nunca sustituyen al ejercicio) ---------- */

@@ -18,15 +18,19 @@ function filasSesion(inj, key, semana, semanas) {
     return [name, i + 1, KB.bloques[e.b] || e.b, e.n, it.s, it.r, carga, rpeSemana(it, semana, semanas), '', it.d || '', SIN_REGISTRO[e.b] ? 'No' : 'Sí', e.url || '', ind];
   });
 }
-function exportar(inj, desde) {
+/* sin fecha: ventana móvil desde hace una semana hasta dentro de 8 (una LCA entera serían cientos de filas); se renueva sola cada semana */
+var VENTANA_DIAS = 56;
+function exportar(inj, desde, hasta) {
   var p = player(inj.playerId) || {}, alias = p.alias || p.nombre || '';
-  var cal = calendario(inj, desde).filter(function (c) { return c.ses && inj.plan.sesiones[c.ses]; });
+  if (!desde) { desde = addDays(todayISO(), -7); if (desde < inj.plan.inicio) desde = inj.plan.inicio; }
+  if (!hasta) hasta = addDays(todayISO(), VENTANA_DIAS);
+  var cal = calendario(inj, desde, hasta).filter(function (c) { return c.ses && inj.plan.sesiones[c.ses]; });
   var vistos = {}, prog = [], org = [];
   cal.forEach(function (c) {
     var k = c.ses + '|' + c.semana, name = sesNombre(inj, c.ses, c.semana);
     if (!vistos[k]) { vistos[k] = 1; prog = prog.concat(filasSesion(inj, c.ses, c.semana, c.semanas)); }
     var dia = DIAS[wd(c.fecha)]; dia = dia.charAt(0).toUpperCase() + dia.slice(1);
-    org.push([alias, fmtES(c.fecha), dia, '', '', '', name, '', 'Readaptación · fase ' + c.fase + ' (' + KB.fases[c.fase - 1].corto + ')', '']);
+    org.push([alias, fmtES(c.fecha), dia, '', '', '', name, '', 'Readaptación · fase ' + c.fase + ' (' + fasesDe(inj.estructura)[c.fase - 1].corto + ')', '']);
   });
   var hoy = todayISO(), semanaHoy = cal.filter(function (c) { return c.fecha >= hoy; }).slice(0, (inj.dias || []).length || 3);
   var activo = semanaHoy.map(function (c) { return sesNombre(inj, c.ses, c.semana); }).filter(function (v, i, a) { return a.indexOf(v) === i; });
@@ -47,7 +51,7 @@ function programaJSON(inj) {
     tipo: 'mateoqp-readaptacion', version: 1, exportado: todayISO(),
     jugador: { nombre: p.nombre, alias: p.alias, equipo: p.equipo, posicion: p.posicion },
     lesion: { estructura: inj.estructura, musculo: inj.musculo, lado: inj.lado, fecha: inj.fecha, mecanismo: inj.mecanismo, sistema: inj.sistema, grado: inj.grado, munich: inj.munich, localizacion: inj.localizacion, previa: !!inj.previa, notas: inj.notas || '' },
-    fases: fasesFechas(inj).map(function (f) { var K = KB.fases[f.n - 1]; return { fase: f.n, nombre: K.nombre, inicio: f.inicio, fin: f.fin, objetivos: K.objetivos, criterios: (KB.criterios[f.n] || []).map(function (c) { return c.t; }) }; }),
+    fases: fasesFechas(inj).map(function (f) { var K = fasesDe(inj.estructura)[f.n - 1]; return { fase: f.n, nombre: K.nombre, inicio: f.inicio, fin: f.fin, objetivos: K.objetivos, criterios: criteriosDe(inj.estructura, f.n).map(function (c) { return c.t; }) }; }),
     sesiones: Object.keys(inj.plan.sesiones).map(function (k) { var s = inj.plan.sesiones[k]; return { id: k, fase: s.fase, nombre: s.n, ejercicios: s.items.map(function (it) { var e = ex(it.ex) || {}; return { id: it.ex, nombre: e.n, series: it.s, reps: it.r, rpe: it.rpe, tempo: it.t, descanso: it.d, nota: it.x, video: e.url || e.v || '' }; }) }; }),
     calendario: calendario(inj).map(function (c) { return { fecha: c.fecha, fase: c.fase, sesion: c.ses || null }; }),
     evaluaciones: inj.evals || []

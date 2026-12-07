@@ -6,29 +6,31 @@
    Las fechas son una estimación: se avanza de fase por criterios (Mateo pulsa «pasar a la fase siguiente»). */
 
 function baseDias(inj) {
+  var tp = (SX(inj.estructura).tipos || []).filter(function (t) { return t.id === inj.tipo; })[0]; if (tp) return tp.dias;
   var C = KB.clasificaciones;
   var src = inj.sistema === 'munich' ? C.munich.filter(function (m) { return m.id === inj.munich; })[0] : C.clinica.filter(function (g) { return g.id === inj.grado; })[0];
   return src ? src.dias : [21, 42];
 }
 function factores(inj, p) {
   var st = struct(inj.estructura) || {}, out = [];
-  var loc = KB.clasificaciones.localizacion.filter(function (l) { return l.id === inj.localizacion; })[0];
+  var loc = localizDe(inj.estructura).filter(function (l) { return l.id === inj.localizacion; })[0];
   if (loc && loc.factor !== 1) out.push({ t: 'Localización ' + loc.nombre.toLowerCase(), f: loc.factor });
   var mec = (st.mecanismos || []).filter(function (m) { return m.id === inj.mecanismo; })[0];
   if (mec && mec.factor !== 1) out.push({ t: 'Mecanismo: ' + mec.n.toLowerCase(), f: mec.factor });
-  if (inj.previa) out.push({ t: 'Lesión previa del mismo músculo', f: 1.15 });
+  if (inj.previa) out.push({ t: 'Lesión previa de la misma estructura', f: 1.15 });
   return out;
 }
-function minDiasF1(inj) { var g = inj.sistema === 'munich' ? ({ '3b': 'II', '4': 'III' }[inj.munich] || 'I') : inj.grado; return g === 'III' ? 7 : g === 'II' ? 5 : 3; }
+function minDiasF1(inj) { if (SX(inj.estructura).fases) return SX(inj.estructura).fases[0].minDias; var g = inj.sistema === 'munich' ? ({ '3b': 'II', '4': 'III' }[inj.munich] || 'I') : inj.grado; return g === 'III' ? 7 : g === 'II' ? 5 : 3; }
 
 function generar(inj) {
   var b = baseDias(inj), F = factores(inj), mult = F.reduce(function (m, x) { return m * x.f; }, 1);
   var total = Math.round((b[0] + b[1]) / 2 * mult);
-  var fases = KB.fases.map(function (f) { return { n: f.n, dias: Math.max(f.n === 1 ? minDiasF1(inj) : f.minDias, Math.round(total * f.peso)) }; });
-  var suma = fases.reduce(function (s, f) { return s + f.dias; }, 0); fases[2].dias = Math.max(KB.fases[2].minDias, fases[2].dias + (total - suma));
+  var FS = fasesDe(inj.estructura);
+  var fases = FS.map(function (f) { return { n: f.n, dias: Math.max(f.n === 1 ? minDiasF1(inj) : f.minDias, Math.round(total * f.peso)) }; });
+  var suma = fases.reduce(function (s, f) { return s + f.dias; }, 0); fases[2].dias = Math.max(FS[2].minDias, fases[2].dias + (total - suma));
   var sesiones = {};
   var tpl = (KB.plantillas[inj.estructura] || KB.plantillas.isquiosurales);
-  KB.fases.forEach(function (f) {
+  FS.forEach(function (f) {
     (tpl[f.n] || []).forEach(function (t) {
       var key = 'F' + f.n + '-' + t.k;
       sesiones[key] = { fase: f.n, k: t.k, n: t.n, items: t.ej.map(function (id) { return itemDe(id, f.n, inj); }).filter(Boolean) };
@@ -97,7 +99,7 @@ function sprintSemana(semana, semanas) { var p = semanas <= 1 ? 90 : Math.round(
 /* criterios de la fase: automáticos con la última evaluación, o marcados a mano */
 function criteriosEstado(inj, fase) {
   var ev = (inj.evals || []).slice().sort(function (a, b) { return a.fecha < b.fecha ? 1 : -1; })[0] || {}, man = (inj.checks || {})[fase] || {};
-  return (KB.criterios[fase] || []).map(function (c) { var auto = c.ok ? c.ok(ev) : null; return { c: c, auto: auto, man: !!man[c.id], ok: auto === true || (auto === null && !!man[c.id]) || (auto === false && !!man[c.id]) }; });
+  return criteriosDe(inj.estructura, fase).map(function (c) { var auto = c.ok ? c.ok(ev) : null; return { c: c, auto: auto, man: !!man[c.id], ok: auto === true || (auto === null && !!man[c.id]) || (auto === false && !!man[c.id]) }; });
 }
 function pasarFase(inj, hoy) {
   var n = faseActual(inj); if (n >= 4) { inj.estado = 'alta'; inj.alta = hoy; return; }
