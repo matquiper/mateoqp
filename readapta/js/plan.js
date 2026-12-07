@@ -107,3 +107,10 @@ function pasarFase(inj, hoy) {
   /* la fase nueva conserva su duración estimada; si la anterior se alargó, se ajusta sola */
   Object.keys(inj.plan.override).forEach(function (d) { if (d >= hoy) delete inj.plan.override[d]; });
 }
+
+/* lesión registrada tarde (p. ej. llega de PFF semanas después): empieza en la fase que le toca hoy según la estimación */
+function faseSegunFecha(inj, hoy) {
+  var d = inj.plan.inicio, n = 1; hoy = hoy || todayISO();
+  for (var i = 0; i < inj.plan.fases.length; i++) { var fin = addDays(d, inj.plan.fases[i].dias - 1); n = inj.plan.fases[i].n; if (hoy <= fin) break; d = addDays(fin, 1); }
+  return n;
+}
