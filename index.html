@@ -114,7 +114,7 @@ window.MQX={
   var DEFAULT_URL='https://script.google.com/macros/s/AKfycbwc3olKYGCV3EhmonuU-YqbjGDY4EtcDLfZx2FOlMlprLYZkZWp4wtcIykR1aax5PoV/exec';
   var WRITE_OK={staff:['PUNTOS','DISPONIBILIDAD'],jugador:['Respuestas de formulario 1','CARGA','IND_REG']};
   var DBN='mateoqp', ST='kv', LSK='mqp-conn', MICRO_URL='https://docs.google.com/spreadsheets/d/1e-pCh7Sq9YhXqytNh3q3FMKEWYFaYc27cn6s-khbWBc/edit';
-  var db=null, tabs={}, queue=[], planMap=[], meta={at:0}, watchers=[], syncing=null, lastErr='', lastRej='', lastTry=0, onChange=null;
+  var db=null, tabs={}, queue=[], planMap=[], meta={at:0}, watchers=[], syncing=null, lastErr='', lastRej='', lastConf=null, lastTry=0, onChange=null;
   function role(){var c=cfg();return !c?'':c.key?'admin':(c.rol||'');}
   function profile(){var c=cfg()||{};return {rol:role(),nombre:c.nombre||'',equipo:c.equipo||''};}
   function wipe(){tabs={};queue=[];planMap=[];meta={at:0};return saveAll();}
@@ -181,10 +181,24 @@ window.MQX={
       op.values.forEach(function(r){var e=String(r[ce]||'').toUpperCase(); var ts=(e==='AMBOS'||e==='TODOS')?['JUVENIL ESFÉRICO','REGIONAL BAHÍA SANTIAGO']:[null];
         ts.forEach(function(t){var x=r.slice(); if(t&&ce>=0)x[ce]=t; g.push(x); planMap.push(null);});});}
     else if(op.t==='update'){writeR(pr(op.range),op.values);}
-    else if(op.t==='planset'){var G=tabs.PLAN||[], h=G[0]||[], c=h.indexOf(op.h); if(c<0)return; planMap.forEach(function(real,i){if(real===op.row){var R=G[i+1]=G[i+1]||[];R[c]=op.v;}});}
+    else if(op.t==='planset'){
+      /* se pone en la fila que casa con la «huella» de la tarea (la fila puede haberse movido en la hoja) */
+      var G=tabs.PLAN||[], h=G[0]||[], cells=op.cells||[[op.h,op.v]], idx=[];
+      planMap.forEach(function(real,i){if(real===op.row&&(!op.k||planCasa(h,G[i+1]||[],op.k,true)))idx.push(i+1);});
+      if(!idx.length&&op.k)G.forEach(function(r,i){if(i>0&&planCasa(h,r,op.k))idx.push(i);});
+      idx.forEach(function(gi){var R=G[gi]=G[gi]||[];cells.forEach(function(cv){var c=h.indexOf(cv[0]);if(c>=0)R[c]=cv[1];});});}
   }
+  /* huella de una tarea de PLAN: lo que dice qué tarea es aunque cambie de fila */
+  var PK={f:'Fecha',e:'Equipo',o:'Orden',b:'Bloque',x:'Ejercicio o tarea',p:'Parte'};
+  function planKey(h,r){var k={};Object.keys(PK).forEach(function(a){var c=h.indexOf(PK[a]);k[a]=c<0?'':(r[c]==null?'':String(r[c]));});return k;}
+  function planCasa(h,r,k,sinEq){var y=planKey(h,r),n=function(s){return String(s==null?'':s).trim().toLowerCase().replace(',','.');};return Object.keys(PK).every(function(a){return (sinEq&&a==='e')||n(y[a])===n(k[a]);});}
+  /* ¿esa fila de PLAN (en el iPad) es de «Ambos»? (una sola fila en la hoja para los dos equipos) */
+  function planShared(gi){var r=planMap[gi-1];if(!r)return false;var n=0;planMap.forEach(function(x){if(x===r)n++;});return n>1;}
+  function opTab(op){return op.tab||(op.t==='planset'?'PLAN':op.range?pr(op.range).tab:'');}
   function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
-  function enqueue(ops){ops.forEach(function(o){o.id=uid();queue.push(o);});saveQ();clearTimeout(enqueue.t);enqueue.t=setTimeout(function(){sync();},1200);}
+  function enqueue(ops){ops.forEach(function(o){o.id=uid();o.ts=Date.now();queue.push(o);});saveQ();clearTimeout(enqueue.t);enqueue.t=setTimeout(function(){sync();},1200);}
+  /* al salir de la app (o bloquear el móvil) se manda lo pendiente aunque la app se cierre: el servidor no repite lo que ya tenga */
+  function beacon(){var c=cfg();if(!c||!c.url||!queue.length||!navigator.sendBeacon)return;try{var b=JSON.stringify(c.key?{k:c.key,ops:queue}:{t:c.t,ops:queue});if(b.length<60000)navigator.sendBeacon(c.url,new Blob([b],{type:'text/plain;charset=utf-8'}));}catch(e){}}
 
   /* ---- sincronización ---- */
   function fetchJ(url,opt,ms){
@@ -198,29 +212,41 @@ window.MQX={
     if(syncing)return syncing;
     if(navigator.onLine===false){lastErr='Sin conexión: los datos quedan guardados en el iPad';paint();return Promise.resolve(false);}
     lastTry=Date.now(); var sent=queue.slice();
-    syncing=fetchJ(c.url,{method:'POST',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(c.key?{k:c.key,ops:sent,pull:true}:{t:c.t,ops:sent,pull:true})})
+    var body=c.key?{k:c.key,ops:sent,pull:true}:{t:c.t,ops:sent,pull:true};
+    /* sin cambios pendientes: Google solo manda las pestañas que han cambiado (huella de cada una) */
+    if(!sent.length&&meta.sh){var hs={},nh=0;Object.keys(meta.sh).forEach(function(n){if(tabs[n]){hs[n]=meta.sh[n];nh++;}});if(nh)body.hs=hs;}
+    syncing=fetchJ(c.url,{method:'POST',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)})
     .then(function(res){
       if(res&&res.error==='sesion'){logout('Tu sesión ha caducado: vuelve a entrar.');throw new Error('Sesión cerrada');}
-      if(res&&res.rejected)lastRej='Hay '+res.rejected+' cambios que tu perfil no puede guardar.';
       if(!res||!res.ok){var e=res&&res.error; throw new Error(e==='ocupado'?'ocupado':e==='clave'?'Clave incorrecta: cópiala otra vez desde la hoja (menú Mateo QP → Conectar la app).':'Google: '+(e||'error'));}
+      lastRej=res.rejected?'Hay '+res.rejected+' cambios que tu perfil no puede guardar.':'';
+      if(res.conf)lastConf={at:Date.now(),t:res.conf+(res.conf===1?' cambio en el plan no se ha guardado':' cambios en el plan no se han guardado')+': esa tarea ya no estaba igual en la hoja de microciclos. Revísalo allí.'};
       var done={}; (res.done||[]).forEach(function(id){done[id]=1;});
       queue=queue.filter(function(o){return !done[o.id];});
       if(res.vapid)meta.vapid=res.vapid; if(res.aviso)meta.aviso=res.aviso; if(res.avisoRpe)meta.avisoRpe=res.avisoRpe;
       var changed=[];
       if(res.tabs){
         var old={}; Object.keys(tabs).forEach(function(k){old[k]=hashTab(tabs[k]);});
-        tabs=res.tabs; planMap=res.planMap||[]; meta.at=res.at||Date.now();
-        queue.forEach(applyLocal);   /* lo que aún no ha subido se vuelve a poner encima */
+        var igual=res.igual||[], nt=res.tabs;
+        igual.forEach(function(n){if(tabs[n])nt[n]=tabs[n];});   /* las que no han cambiado se quedan como estaban */
+        planMap=res.planMap||(igual.indexOf('PLAN')>=0?planMap:[]);
+        tabs=nt; meta.sh=res.hs||{}; meta.at=res.at||Date.now();
+        queue.forEach(function(op){if(igual.indexOf(opTab(op))<0)applyLocal(op);});   /* lo que aún no ha subido se vuelve a poner encima */
         Object.keys(tabs).forEach(function(k){if(old[k]!==hashTab(tabs[k]))changed.push(k);});
       }
-      lastErr=''; return saveAll().then(function(){notify(changed);return true;});
+      lastErr=''; sync.fails=0; return saveAll().then(function(){notify(changed);return true;});
     })
     .catch(function(e){
-      var m=(e&&e.message)||'', net=(e&&e.name==='AbortError')||/fetch|load failed|network|ocupado/i.test(m);
-      lastErr=net?'Google no ha respondido; reintento en 20 s (lo guardado sigue en el iPad)':(m||'No se pudo sincronizar');
-      if(net){clearTimeout(sync.retry);sync.retry=setTimeout(function(){lastTry=0;sync();},20000);}
+      var m=(e&&e.message)||'', net=(e&&e.name==='AbortError')||/fetch|load failed|network|ocupado/i.test(m), g=!net&&/^Google:/.test(m);
+      /* red o Google ocupado (muchos a la vez): se reintenta solo, cada vez esperando un poco más */
+      var wait=Math.min(300000,20000*Math.pow(2,Math.min(4,sync.fails||0)));
+      lastErr=net?'Google no ha respondido; reintento en '+Math.round(wait/1000)+' s (lo guardado sigue en el iPad)':(m||'No se pudo sincronizar')+(g?' · reintento en '+Math.round(wait/1000)+' s':'');
+      if(net||g){sync.fails=(sync.fails||0)+1;clearTimeout(sync.retry);sync.retry=setTimeout(function(){lastTry=0;sync();},wait);}
       return false;})
-    .then(function(x){syncing=null;paint();return x;});
+    .then(function(x){syncing=null;paint();
+      /* lo que se guardó mientras se sincronizaba sale ya, sin esperar a la siguiente vuelta */
+      if(x===true&&queue.some(function(o){return sent.indexOf(o)<0;})){lastTry=0;return sync();}
+      return x;});
     paint(); return syncing;
   }
   function notify(changed){
@@ -245,11 +271,19 @@ window.MQX={
       if(tool==='update_values'){
         var p=pr(args.range), vals=args.values||[];
         if(p.tab==='PLAN'){
-          var h=(tabs.PLAN||[[]])[0]||[], ops=[];
-          vals.forEach(function(row,i){row.forEach(function(v,j){var real=planMap[p.r1+i-1]; if(real&&h[p.c1+j]!=null)ops.push({t:'planset',row:real,h:h[p.c1+j],v:v});});});
-          writeR(p,vals); if(ops.length)enqueue(ops); return put('tabs',tabs).then(function(){return {payload:{ok:true}};});
+          var G=tabs.PLAN||[[]], h=G[0]||[], ops=[];
+          /* un envío por fila, con la «huella» de la tarea tal como estaba ANTES del cambio */
+          vals.forEach(function(row,i){var gi=p.r1+i, real=planMap[gi-1], cells=[];
+            if(!real)return;
+            row.forEach(function(v,j){if(v!==null&&v!==undefined&&h[p.c1+j]!=null)cells.push([h[p.c1+j],v]);});
+            if(cells.length)ops.push({t:'planset',row:real,k:planKey(h,G[gi]||[]),cells:cells,h:cells[0][0],v:cells[0][1]});});
+          writeR(p,vals); ops.forEach(applyLocal);   /* «Ambos»: la otra copia (el otro equipo) también cambia en el iPad */
+          if(ops.length)enqueue(ops); return put('tabs',tabs).then(function(){return {payload:{ok:true}};});
         }
-        var op={t:'update',range:args.range,values:vals}; applyLocal(op); enqueue([op]);
+        var op={t:'update',range:args.range,values:vals};
+        /* CARGA y PARTIDOS: se manda cómo estaba la fila, para que Google la encuentre aunque alguien haya ordenado la hoja */
+        if((p.tab==='CARGA'||p.tab==='PARTIDOS')&&p.r1>=1&&vals.length===1&&(tabs[p.tab]||[])[p.r1])op.k=tabs[p.tab][p.r1].slice();
+        applyLocal(op); enqueue([op]);
         return put('tabs',tabs).then(function(){return {payload:{ok:true}};});
       }
       if(tool==='append_values'){
@@ -280,7 +314,8 @@ window.MQX={
     if(i.err&&c2.rol)return {k:'warn',t:i.pending?'Sin conexión · '+pd+': se enviará solo cuando vuelva la red':'Sin conexión: mostrando los últimos datos guardados'};
     if(i.err)return {k:i.pending?'warn':'err',t:(i.pending?pd+' · ':'')+i.err};
     if(i.pending)return {k:'warn',t:pd+' para subir'};
-    return {k:lastRej?'warn':'ok',t:(lastRej?lastRej+' · ':'')+'Sincronizado con Google '+(i.at?hm(i.at):'')};
+    var cf=(lastConf&&Date.now()-lastConf.at<900000)?lastConf.t+' · ':'';
+    return {k:(lastRej||cf)?'warn':'ok',t:cf+(lastRej?lastRej+' · ':'')+'Sincronizado con Google '+(i.at?hm(i.at):'')};
   }
   /* ---- pantalla de entrada: jugador / cuerpo técnico / administración ---- */
   var LCSS='.qplog{position:fixed;inset:0;z-index:90;overflow:auto;background:radial-gradient(700px 420px at 90% -10%,rgba(200,16,46,.45),transparent 70%),#0B0B0C;color:#F7F7F8;display:flex;align-items:center;justify-content:center;padding:max(24px,env(safe-area-inset-top)) 18px 28px}'+
@@ -360,7 +395,7 @@ window.MQX={
     });
     ov.addEventListener('change',function(e){
       var f=e.target.files&&e.target.files[0]; if(!f)return; var r=new FileReader();
-      r.onload=function(){try{var j=JSON.parse(r.result), t=j.tablas||j.tabs; if(!t)throw 0; Object.keys(t).forEach(function(k){tabs[k]=t[k];}); queue.forEach(applyLocal); saveAll().then(function(){notify(Object.keys(t));lastErr='';var s=document.getElementById('qp-st');if(s)s.textContent='Copia importada: '+Object.keys(t).length+' pestañas.';});}catch(x){lastErr='Ese archivo no es una copia de Mateo QP';paint();}};
+      r.onload=function(){try{var j=JSON.parse(r.result), t=j.tablas||j.tabs; if(!t)throw 0; Object.keys(t).forEach(function(k){tabs[k]=t[k];}); meta.sh={}; queue.forEach(applyLocal); saveAll().then(function(){notify(Object.keys(t));lastErr='';var s=document.getElementById('qp-st');if(s)s.textContent='Copia importada: '+Object.keys(t).length+' pestañas.';});}catch(x){lastErr='Ese archivo no es una copia de Mateo QP';paint();}};
       r.readAsText(f);
     });
   }
@@ -380,13 +415,14 @@ window.MQX={
         setTimeout(sync,400);
         setInterval(function(){if(document.visibilityState!=='hidden')sync();},90000);
         window.addEventListener('online',function(){sync();});
-        document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&Date.now()-lastTry>30000)sync();});
+        document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&Date.now()-lastTry>30000)sync(); else if(document.visibilityState==='hidden')beacon();});
+        window.addEventListener('pagehide',beacon);
         if(!cfg())openLogin();
         return api;});
     },
     role:role, profile:profile, logout:logout, openLogin:openLogin, tabs:function(){return tabs;},
     sync:sync, info:info, statusText:statusText, paint:paint, openSettings:openSettings, downloads:downloads, microUrl:MICRO_URL,
-    meta:function(){return meta;}, subPush:function(sub){enqueue([{t:'sub',sub:sub}]);},
+    meta:function(){return meta;}, planShared:planShared, subPush:function(sub){enqueue([{t:'sub',sub:sub}]);},
     set onChange(f){onChange=f;}
   };
 })();
@@ -3084,12 +3120,15 @@ function cfBlock(b){return {key:b.key+'__cf',name:b.name+' · final',base:b.name
 /* «Duración real de la sesión»: se escribe en la fila «Duración real» de microciclos (o se crea) y los jugadores la ven en su RPE final */
 function rdurRows(){var t=cdate(st.cp.fecha), ts=cpTeams().map(norm);return (st.planReal||[]).filter(function(r){return r.t===t&&ts.indexOf(norm(r.team))>=0&&(!r.ses||!st.cp.ses||r.ses===st.cp.ses);});}
 function rdKey(){return st.cp.fecha+'|'+st.cp.team+'|'+st.cp.ses;}
+/* filas de PLAN «Ambos»: en la hoja son una sola fila para los dos equipos; cambiarla desde un equipo cambia también el otro */
+function ambosRows(rows){return st.cp.team!=='AMBOS'&&!!window.QPDB&&!!QPDB.planShared&&(rows||[]).some(function(r){return r&&r.row&&QPDB.planShared(r.row-1);});}
+var AMBOS_TXT=' Ojo: esta tarea es de los dos equipos («Ambos»), así que el cambio también sale en el otro equipo.';
 function rdurHtml(){
   var t=cdate(st.cp.fecha), cur=realDurOf(t,st.cp.team), m=st.rdmsg&&st.rdmsg.key===rdKey()?st.rdmsg:null;
   var pl=(st._bobj||[]).filter(function(x){return !x.final;}).reduce(function(s,x){return s+(totMin(x)||0);},0);
   return '<div class="rdur"><div class="fld"><label for="rdur-v">Duración real de la sesión (min)</label><input id="rdur-v" type="number" inputmode="numeric" min="10" max="300" step="1" value="'+(cur!=null?esc(String(cur)):'')+'" placeholder="'+(pl>0?esc(f1(pl)):'min')+'"></div>'+
     '<button type="button" class="btn primary" data-act="rdursave"'+(st.saving?' disabled':'')+'>Guardar duración real</button>'+
-    cmHtml(m)+'<p class="mut" style="flex-basis:100%;margin:0;font-size:13px">'+(cur!=null?'Guardada: <b>'+esc(String(cur))+' min</b>. ':'Planificado: '+esc(f1(pl))+' min. ')+'Se guarda en microciclos y es la duración que verán los jugadores al rellenar el RPE (pueden cambiarla).</p></div>';
+    cmHtml(m)+'<p class="mut" style="flex-basis:100%;margin:0;font-size:13px">'+(cur!=null?'Guardada: <b>'+esc(String(cur))+' min</b>. ':'Planificado: '+esc(f1(pl))+' min. ')+'Se guarda en microciclos y es la duración que verán los jugadores al rellenar el RPE (pueden cambiarla).'+(ambosRows(rdurRows())?AMBOS_TXT:'')+'</p></div>';
 }
 function rdurSave(){
   var inp=document.getElementById('rdur-v'); if(!inp||st.saving)return;
@@ -3389,7 +3428,7 @@ function bdelBtn(b,bi){return '<button type="button" class="btn sq bdelbtn" data
 function bdelConfirm(b,bi){
   if(st.bdel!==cbk0(b))return '';
   var saved=!b.final&&blockSaved(b);
-  var txt=b.final?'Se oculta en este dispositivo para esta sesión; puedes volver a mostrarlo abajo.':'Se borra de la pestaña PLAN de tu hoja'+(st.cp.team==='AMBOS'?' para los dos equipos':'')+' y ya no saldrá en campo.'+(saved?' Lo que ya guardaste de este bloque en CARGA no se borra y sigue contando como carga.':'');
+  var txt=b.final?'Se oculta en este dispositivo para esta sesión; puedes volver a mostrarlo abajo.':'Se borra de la pestaña PLAN de tu hoja'+(st.cp.team==='AMBOS'?' para los dos equipos':'')+' y ya no saldrá en campo.'+(saved?' Lo que ya guardaste de este bloque en CARGA no se borra y sigue contando como carga.':'')+(!b.final&&ambosRows(b.rows)?AMBOS_TXT:'');
   return '<div class="warnbox" role="alert" style="margin:4px 0 12px"><b>¿Quitar «'+esc(bLabel(b))+'» de la sesión?</b><p>'+txt+'</p><div class="actions"><button type="button" class="btn primary" data-act="bdelgo" data-v="'+bi+'"'+(st.saving?' disabled':'')+'>Sí, quitar</button><button type="button" class="btn" data-act="bdelno">Cancelar</button></div></div>';
 }
 /* Cambiar el nombre de un bloque y de sus tareas en campo: se escribe en PLAN (y en CARGA si ya hay RPE guardado) */
@@ -3400,7 +3439,7 @@ function brenForm(b,bi){
   var h='<div class="warnbox renbox" role="group" aria-label="Cambiar nombres" style="margin:4px 0 12px;background:var(--ctrl);color:var(--ink)"><b>Cambiar nombres</b>'+
     '<div class="fld" style="margin-top:10px"><label for="bren-n">Nombre del bloque</label><input id="bren-n" type="text" value="'+esc(b.name)+'" autocomplete="off"></div>';
   b.rows.forEach(function(r,i){h+='<div class="fld" style="margin-top:10px"><label for="bren-'+i+'">Tarea '+(i+1)+(r.tipo?' · '+esc(r.tipo):'')+'</label><input id="bren-'+i+'" type="text" data-brex="'+i+'" value="'+esc(r.ex||'')+'" placeholder="'+esc(r.tipo||'Tarea')+'" autocomplete="off"></div>';});
-  h+='<p class="mut note">Se cambia en la pestaña PLAN de tu hoja'+(st.cp.team==='AMBOS'?' para los dos equipos':'')+(blockSaved(b)?' y en lo que ya guardaste de este bloque en CARGA, para que siga contando junto':'')+'.</p>';
+  h+='<p class="mut note">Se cambia en la pestaña PLAN de tu hoja'+(st.cp.team==='AMBOS'?' para los dos equipos':'')+(blockSaved(b)?' y en lo que ya guardaste de este bloque en CARGA, para que siga contando junto':'')+'.'+(ambosRows(b.rows)?AMBOS_TXT:'')+'</p>';
   return h+'<div class="actions"><button type="button" class="btn primary" data-act="brengo" data-v="'+bi+'"'+(st.saving?' disabled':'')+'>Guardar nombres</button><button type="button" class="btn" data-act="brenno">Cancelar</button></div></div>';
 }
 function colL(i){var s='';i++;while(i>0){var m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26);}return s;}
@@ -6304,6 +6343,16 @@ var PL_CSS='html.pl-html{font:-apple-system-body}body.pl-mode{display:block;back
  '.plnav button{flex:1;min-height:54px;border:0;border-radius:14px;background:none;color:#C4C4CB;font:700 min(.9375rem,20px) "Saira",sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}'+
  '.plnav button[aria-current="page"]{background:#C8102E;color:#fff}.plnav span{font-size:20px;line-height:1}.plnav .plyo .qpav{margin:0;box-shadow:0 0 0 2px #fff}'+
  '.plh h1{display:flex;align-items:center;gap:0}.plh h1 .qpav{box-shadow:0 0 0 2px #fff,0 2px 8px rgba(0,0,0,.5)}';
+/* lo guardado se da por enviado solo cuando llega a Google; si no hay red, se dice que sale solo */
+function plSent(at,okText){
+  var m={at:at,k:'ok',t:'Guardado. Enviando…'};PL.msg=m;
+  if(!window.QPDB)return;
+  setTimeout(function(){QPDB.sync().then(function(){
+    if(PL.msg!==m)return;
+    var i=QPDB.info();
+    PL.msg={at:at,k:'ok',t:i.pending?'Guardado en el móvil ✓ Se enviará solo en cuanto haya conexión (no hace falta que hagas nada).':okText};
+    plRender();});},50);
+}
 function plBoot(){
   if(!plOn())return;
   var s=document.createElement('style');s.textContent=PL_CSS;document.head.appendChild(s);
@@ -6372,7 +6421,7 @@ function plHoy(){
   h+='<section class="plc"><h2 id="pl-rpe-h" tabindex="-1">'+(m?'RPE del partido':'RPE final de la sesión')+'</h2><div class="plseg" role="group" aria-label="Día"><button data-pl="day" data-v="0" aria-pressed="'+(PL.day===0)+'">Hoy</button><button data-pl="day" data-v="1" aria-pressed="'+(PL.day===1)+'">Ayer</button></div>';
   if(m)h+='<p class="sub">Partido vs <b>'+esc(plG(m,'rival')||'rival')+'</b>'+(plG(m,'competicion')?' · '+esc(plG(m,'competicion')):'')+'</p>';
   else h+='<p class="sub">Valora el entrenamiento <b>entero</b>, no solo el último ejercicio. Mejor unos 30 minutos después de acabar.</p>'+(S.plan.length?'<p class="sub" style="margin-top:-4px">'+esc(S.blocks.slice(0,4).join(' · '))+(S.blocks.length>4?'…':'')+'</p>':'<p class="sub" style="margin-top:-4px">No hay sesión planificada ese día. Si entrenaste, puedes darlo igual y decir cuánto duró.</p>');
-  if(done)h+='<div class="plok">✓ '+(done.own?'RPE enviado':'Mateo ya registró tu RPE final')+(done.rpe!=null?' · '+f1(done.rpe):'')+'. ¡Gracias!</div>';
+  if(done)h+='<div class="plok">✓ '+(done.own?'RPE guardado':'Mateo ya registró tu RPE final')+(done.rpe!=null?' · '+f1(done.rpe):'')+'. ¡Gracias!</div>';
   else{
     var rq=m?'¿Cómo de duro ha sido el partido?':'¿Cómo de dura ha sido la sesión?';
     h+='<div class="plq" role="group" aria-labelledby="plq-rpe"><b id="plq-rpe">'+rq+'<span>'+(PL.rpe!=null?PL.rpe+' · '+PL_BORG[PL.rpe]:'0 reposo · 10 máximo')+'</span></b><div class="pls r11">';for(var k=0;k<=10;k++)h+='<button data-pl="rpe" data-v="'+k+'" aria-pressed="'+(PL.rpe===k)+'" aria-label="RPE '+k+', '+PL_BORG[k].toLowerCase()+'">'+k+'</button>';h+='</div></div>';
@@ -6414,7 +6463,7 @@ function plRender(){
   var root=document.getElementById('pl');if(!root)return;
   var body=PL.tab==='datos'?plDatos():PL.tab==='puntos'?plPuntos():plHoy();
   var cur=function(k){return PL.tab===k?' aria-current="page"':'';};
-  root.innerHTML='<main>'+plHead()+body+'<p style="text-align:center;color:#62626A;font-size:.75rem;margin:18px">Solo tú ves tus datos.</p></main>'+
+  root.innerHTML='<main>'+plHead()+body+'<p style="text-align:center;color:#62626A;font-size:.75rem;margin:18px">Tus datos solo los ves tú y el cuerpo técnico.</p></main>'+
     '<nav class="plnav" aria-label="Secciones"><button data-pl="tab" data-v="hoy"'+cur('hoy')+'><span aria-hidden="true">✓</span>Hoy</button><button data-pl="tab" data-v="datos"'+cur('datos')+'><span aria-hidden="true">📈</span>Mis datos</button><button data-pl="tab" data-v="puntos"'+cur('puntos')+'><span aria-hidden="true">🏆</span>Puntos</button><button data-pl="me" aria-label="Yo: mi cuenta y ajustes">'+(fotoDe(plMe().n)?'<span aria-hidden="true" class="plyo">'+qpAvatar(plMe().n,26)+'</span>':'<span aria-hidden="true">👤</span>')+'Yo</button></nav>';
   /* el foco no se pierde al volver a pintar: vuelve al botón tocado; si ya no está (se ha enviado), al mensaje */
   var fk=PL.fk,el=null;
@@ -6441,7 +6490,7 @@ function plClick(e){
   if(a==='wfsave'){
     var t=plDay(0),d=new Date(),row=[fd(t)+' '+p2(d.getHours())+':'+p2(d.getMinutes())+':'+p2(d.getSeconds()),me.n,PL.wf.f,PL.wf.s,PL.wf.e,PL.wf.d,'','',me.team,'APP JUGADOR'];
     PL.busy=true;plRender();
-    mcp.callTool(SERVER,'append_values',{spreadsheetId:SHEET_ID,range:"'Respuestas de formulario 1'!A1",values:[row]}).then(function(){plFlag('wf-'+t,'1');PL.wf={};PL.msg={at:'wf',k:'ok',t:'Wellness enviado. +1 punto 💪'};},function(er){PL.msg={at:'wf',t:(er&&er.message)||'No se pudo guardar el wellness. Vuelve a tocar «Enviar».'};}).then(function(){PL.busy=false;plRender();});
+    mcp.callTool(SERVER,'append_values',{spreadsheetId:SHEET_ID,range:"'Respuestas de formulario 1'!A1",values:[row]}).then(function(){plFlag('wf-'+t,'1');PL.wf={};plSent('wf','Wellness enviado. +1 punto 💪');},function(er){PL.msg={at:'wf',t:(er&&er.message)||'No se pudo guardar el wellness. Vuelve a tocar «Enviar».'};}).then(function(){PL.busy=false;plRender();});
     return;
   }
   if(a==='rpesave'){
@@ -6449,7 +6498,7 @@ function plClick(e){
     if(m){var rv=plG(m,'rival'),cp=plG(m,'competicion');o={fecha:fd(t2),team:me.team,j:me.n,tipo:'Partido',ex:'Partido'+(cp?' · '+cp:''),min:PL.min,rpe:PL.rpe,n:rv?'vs '+rv:'',bloque:'Partido'+(rv?' vs '+rv:''),parte:'Partido'};}
     else{var base=S.plan.length?S.mins:null,du=PL.dur!=null?PL.dur:base;o={fecha:fd(t2),team:me.team,j:me.n,tipo:'Otro',ex:'RPE final',min:du==null?'':du,rpe:PL.rpe,bloque:'Sesión completa',n:PL.dur!=null&&PL.dur!==base?'duración propia':''};}
     PL.busy=true;plRender();
-    mcp.callTool(SERVER,'append_values',{spreadsheetId:SHEET_ID,range:'CARGA!A1',values:[sheetRow(o)]}).then(function(){plFlag('rpe-'+t2,'1');PL.rpe=null;PL.min=null;PL.dur=null;PL.msg={k:'ok',t:'RPE enviado. +1 punto 💪'};},function(er){PL.msg={t:(er&&er.message)||'No se pudo guardar el RPE. Vuelve a tocar «Enviar».'};}).then(function(){PL.busy=false;plRender();});
+    mcp.callTool(SERVER,'append_values',{spreadsheetId:SHEET_ID,range:'CARGA!A1',values:[sheetRow(o)]}).then(function(){plFlag('rpe-'+t2,'1');PL.rpe=null;PL.min=null;PL.dur=null;plSent(undefined,'RPE enviado. +1 punto 💪');},function(er){PL.msg={t:(er&&er.message)||'No se pudo guardar el RPE. Vuelve a tocar «Enviar».'};}).then(function(){PL.busy=false;plRender();});
   }
 }
 
@@ -6599,7 +6648,7 @@ function indClick(e){
     IND.busy=true;IND.msg=null;indRender();
     var o={fecha:fd(t2),team:me2.team,j:me2.n,tipo:'Fuerza',ex:'Sesión individual',min:IND.fin.min,rpe:IND.fin.rpe,bloque:'Individual · '+IND.ses,parte:'Individual',n:rows.filter(function(x){return x[4]!=='';}).length+' series'+(gcm?' · 💬 '+gcm:'')};
     Promise.all([rows.length?mcp.callTool(SERVER,'append_values',{spreadsheetId:SHEET_ID,range:'IND_REG!A1',values:rows}):Promise.resolve(),mcp.callTool(SERVER,'append_values',{spreadsheetId:SHEET_ID,range:'CARGA!A1',values:[sheetRow(o)]})])
-    .then(function(){plFlag('ind-'+t2+'-'+norm(IND.ses),'1');try{localStorage.removeItem(indKey());}catch(e){}IND.busy=false;indClose();PL.msg={at:'top',k:'ok',t:'Entrenamiento guardado: '+rows.filter(function(x){return x[4]!=='';}).length+' series'+(ncm?' y tus comentarios':'')+'. ¡Buen trabajo! 💪'};plRender();},
+    .then(function(){plFlag('ind-'+t2+'-'+norm(IND.ses),'1');try{localStorage.removeItem(indKey());}catch(e){}IND.busy=false;indClose();plSent('top','Entrenamiento enviado: '+rows.filter(function(x){return x[4]!=='';}).length+' series'+(ncm?' y tus comentarios':'')+'. ¡Buen trabajo! 💪');plRender();},
       function(er){IND.busy=false;IND.msg={t:(er&&er.message)||'No se pudo guardar. Tus datos siguen aquí: inténtalo otra vez.'};indRender();});
   }
 }
