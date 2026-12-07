@@ -1125,6 +1125,139 @@ svg text.tot{fill:var(--ink);font-weight:600}
   .kmo{min-width:0}
   .sc7 button{min-height:52px}
 }
+/* calendario · periodización del mes y vista previa del día (planificación de PLAN) */
+.kbar2{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:14px 0 12px}
+.kbar2 .kmo{margin:0;font:800 italic 24px/1 "Saira","IBM Plex Sans",sans-serif;text-transform:none;min-width:200px;text-align:center}
+.kbar2 .kmo::first-letter{text-transform:uppercase}
+.kstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 6px}
+.kst{border:1px solid var(--edge);border-radius:14px;padding:10px 14px;background:var(--sheet);display:flex;flex-direction:column;gap:2px;min-width:0}
+.kst span{font-size:11.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}
+.kst b{font:800 22px/1.2 "Saira","IBM Plex Sans",sans-serif;display:flex;align-items:center;gap:6px}
+.kst b i{font:600 12px "IBM Plex Sans",sans-serif;color:var(--muted)}
+.kst small{font-size:12px;color:var(--muted)}
+.kst .kcr{height:18px}
+.klegend .kleg-prev{background:repeating-linear-gradient(135deg,var(--track) 0 3px,var(--sheet) 3px 6px);box-shadow:inset 0 0 0 1px var(--track)}
+.klegend .kleg-plan{width:auto;height:auto;color:var(--acc-ink);display:inline-flex;vertical-align:-3px}
+.kpln svg,.kleg-plan svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.kpln{color:var(--acc-ink);display:inline-flex}
+.kbar .btn svg,.kshh .btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.kgrid .kd{min-height:108px;padding:6px 6px 8px;gap:4px;transition:background .12s}
+.kdh{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.kl{padding:3px 6px}
+.kl.real{background:color-mix(in srgb,var(--tc) 20%,var(--sheet))}
+.kl.prev{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--tc) 17%,var(--sheet)) 0 4px,var(--sheet) 4px 8px)}
+.kl.tp-x .kv{font-style:normal}
+.km{display:flex;align-items:center;gap:4px;background:var(--ink);color:var(--sheet);border-radius:4px;padding:3px 5px;font-size:11.5px;line-height:1.25;white-space:nowrap;overflow:hidden;min-width:0}
+.km .kv{color:var(--sheet);flex:1;min-width:0}
+.kmb{font:800 11px "Saira",sans-serif;background:var(--acc);color:var(--on-acc);border-radius:3px;padding:0 4px;line-height:15px;flex:none}
+.kmu{font-weight:700;flex:none}
+.kind{font-size:11px;color:var(--muted);font-weight:600}
+.kd .kcr{height:14px}
+.kw{gap:3px}
+.kgrid+.block{margin-top:24px}
+.kmi{font:700 11px "IBM Plex Sans",sans-serif;font-style:normal;color:var(--sheet);background:var(--ink);border-radius:999px;padding:1px 8px;letter-spacing:.02em}
+html:has(.ksh){overflow:hidden}
+.kshbg{position:fixed;inset:0;background:rgba(10,10,12,.48);z-index:60;animation:kfade .16s ease}
+.ksh{position:fixed;z-index:61;top:0;right:0;bottom:0;width:min(720px,100%);background:var(--sheet);color:var(--ink);display:flex;flex-direction:column;box-shadow:var(--shadow);outline:none;animation:kin .2s ease;padding-top:env(safe-area-inset-top,0px)}
+.kshh{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--rule)}
+.kshtt{flex:1;min-width:0;text-align:center}
+.kshk{display:block;font-size:11.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--acc-ink)}
+.kshh h2{margin:2px 0 0;font:800 italic 22px/1.15 "Saira","IBM Plex Sans",sans-serif}
+.kshh h2::first-letter{text-transform:uppercase}
+.kshx{margin-left:4px}
+.kshteam{margin:12px 16px 0}
+.kshteam button{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:1}
+.kdot{width:7px;height:7px;border-radius:50%;background:var(--acc);display:inline-block}
+.kshteam [aria-pressed="true"] .kdot{background:currentColor}
+.kshb{flex:1;overflow-y:auto;padding:16px 16px 28px;overscroll-behavior:contain}
+.kshf{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--rule);background:var(--sheet)}
+.kid{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.kid>div{flex:1;min-width:0}
+.kid b{display:block;font:700 18px/1.2 "Saira","IBM Plex Sans",sans-serif}
+.kid>div>span{font-size:13px;color:var(--muted)}
+.kid .kcrest{height:34px}
+.kmt{margin-top:12px;background:var(--ink);color:var(--sheet);border-radius:12px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.kmt b{font:800 11.5px "Saira",sans-serif;text-transform:uppercase;letter-spacing:.08em;background:var(--acc);color:var(--on-acc);padding:2px 9px;border-radius:999px}
+.kmt span{font-weight:600}
+.kmt small{opacity:.75;width:100%}
+.kmt small:empty{display:none}
+.kshb .kpv{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:14px}
+.kshb .kpv div{padding:10px 12px;min-width:0}
+.kmat{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px;font-size:13px}
+.kmat span{font-weight:700;color:var(--muted);text-transform:uppercase;font-size:11.5px;letter-spacing:.07em;margin-right:2px}
+.kmat b{font-weight:600;background:var(--ctrl);border:1px solid var(--edge);border-radius:999px;padding:3px 10px}
+.p1{--pc:var(--st-a)} .p2{--pc:var(--acc)} .p3{--pc:var(--ink)} .p4{--pc:color-mix(in srgb,var(--ink) 35%,var(--sheet))}
+.ktl{display:flex;gap:3px;height:10px;margin:18px 0 8px;border-radius:999px;overflow:hidden}
+.ktl i{display:block;min-width:4px;background:var(--pc)}
+.ktlk{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12.5px;color:var(--muted)}
+.ktlk i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--pc)}
+.ktlk b{color:var(--ink)}
+.kses{font:700 15px "Saira","IBM Plex Sans",sans-serif;margin:22px 0 0;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.kpart{margin-top:20px}
+.kph{display:flex;align-items:baseline;justify-content:space-between;gap:10px;border-bottom:2px solid var(--pc);padding-bottom:6px}
+.kph h3{margin:0;font:800 italic 17px "Saira","IBM Plex Sans",sans-serif;text-transform:uppercase;letter-spacing:.03em}
+.kph span{font-size:13px;color:var(--muted)}
+.kph b{color:var(--ink)}
+.kblk{border:1px solid var(--edge);border-left:4px solid var(--pc);border-radius:12px;padding:10px 12px;margin-top:10px;background:var(--sheet)}
+.kbh{display:flex;align-items:flex-start;gap:10px}
+.kord{flex:none;width:26px;height:26px;border-radius:50%;background:var(--ctrl);display:grid;place-items:center;font:800 13px "Saira",sans-serif}
+.kbt{flex:1;min-width:0}
+.kbt b{display:block;font-weight:700;font-size:15px;line-height:1.3;padding-top:3px}
+.kbt small{display:block;color:var(--muted);font-size:12.5px;line-height:1.35}
+.ktag{flex:none;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--ctrl);border:1px solid var(--edge);color:var(--muted);margin-top:3px}
+.kbm{flex:none;font:800 16px "Saira",sans-serif;padding-top:2px}
+.kex{list-style:none;margin:8px 0 0;padding:0;counter-reset:kx}
+.kex li{counter-increment:kx;padding:8px 0 4px 36px;border-top:1px dashed var(--rule);position:relative}
+.kex li::before{content:counter(kx,lower-alpha) ")";position:absolute;left:9px;top:9px;font:700 12.5px "Saira",sans-serif;color:var(--muted)}
+.kxt{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.kxt b{font-weight:600;font-size:14.5px}
+.kxt .ktag{margin-top:0}
+.kxm{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0}
+.kxm div{background:var(--ctrl);border-radius:8px;padding:3px 9px;min-width:0}
+.kxm dt{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.kxm dd{margin:0;font-weight:700;font-size:13.5px}
+.kxd{margin:6px 0 0;font-size:13.5px;line-height:1.45;white-space:pre-line;max-width:70ch}
+.kxn{margin:4px 0 0;font-size:13px;color:var(--muted)}
+.kxn b{color:var(--ink);font-weight:600;margin-right:4px}
+.kblk>.kxm,.kblk>.kxd,.kblk>.kxn{margin-left:36px}
+.kempty{margin-top:18px;border:1px dashed var(--field-edge);border-radius:14px;padding:20px 16px;text-align:center}
+.kempty p{color:var(--muted);font-size:14px;margin:6px auto 12px;max-width:46ch}
+@keyframes kin{from{transform:translateX(28px);opacity:0}}
+@keyframes kup{from{transform:translateY(40px);opacity:0}}
+@keyframes kfade{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.ksh,.kshbg{animation:none}}
+@media (max-width:760px){
+  .kbar2{flex-direction:column;align-items:stretch;gap:10px}
+  .kbar2 .kbar{justify-content:space-between}
+  .kbar2 .kmo{min-width:0;flex:1;font-size:20px}
+  .kbar2 .seg button{flex:1}
+  .kstats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .kst{padding:8px 12px}
+  .kst b{font-size:19px}
+  .kgrid .kd{min-height:64px;padding:4px 3px 5px;gap:2px}
+  .kn{min-width:20px;height:20px;font-size:12px;padding:0 3px}
+  .kpln svg{width:11px;height:11px}
+  .kl{padding:1px 3px;gap:2px;border-left-width:3px}
+  .kl .kty{display:none}
+  .kl .kv{display:block;font-size:10.5px}
+  .kgrid.many .kl .kv,.kl.tp-x .kv{display:none}
+  .kgrid.many .kl,.kl.tp-x{min-height:16px}
+  .kbar2 .kmo{font-size:18px;white-space:nowrap}
+  .km{display:flex;padding:1px 3px}
+  .km .kv,.km .kmu{display:none}
+  .kind{display:none}
+  .kd .kcr{height:12px}
+  .ksh{top:auto;left:0;width:100%;height:92vh;height:92dvh;border-radius:18px 18px 0 0;animation:kup .22s ease;padding-top:0}
+  .kshh{padding:10px 12px}
+  .kshh h2{font-size:19px}
+  .kshb{padding:14px 14px 24px}
+  .kshb .kpv{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kshf{padding-left:12px;padding-right:12px}
+  .kshf .btn{flex:1 1 auto}
+  .kex li{padding-left:24px}
+  .kex li::before{left:2px}
+  .kblk>.kxm,.kblk>.kxd,.kblk>.kxn{margin-left:0}
+}
 .qh{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;min-width:44px;padding:0;border:0;background:transparent;color:var(--muted);cursor:pointer;vertical-align:middle}
 .qh::before{content:"?";display:grid;place-items:center;width:18px;height:18px;border:1px solid var(--field-edge);border-radius:50%;font:600 12px/1 "IBM Plex Sans",sans-serif}
 .qh{font-size:0}
@@ -1626,14 +1759,14 @@ function ingestPlan(payload){
   var vals=parseValues(payload), out=[]; hdrState('PLAN',vals,['parte','rpe por'],23);
   if(!vals.length){st.plan=out;return;}
   var col=colFinder(vals);
-  var C={t:col('fecha'),team:col('equipo'),ses:col('sesion'),ord:col('orden'),bl:col('bloque'),obj:col('objetivo'),tipo:col('tipo'),ex:col('ejercicio'),desc:col('descripcion'),se:col('series'),re:col('repeticiones'),kg:col('carga'),tw:col('trabajo'),tr:col('pausa'),pct:col('intensidad'),min:col('duracion'),lg:col('largo'),an:col('ancho'),jug:col('jugadores sim'),ne:col('ne ('),dist:col('distancia'),dia:col('dia'),n:col('notas'),parte:col('parte'),rp:col('rpe por'),real:col('minutos reales'),grupo:col('grupo')};
+  var C={t:col('fecha'),team:col('equipo'),ses:col('sesion'),ord:col('orden'),bl:col('bloque'),obj:col('objetivo'),tipo:col('tipo'),ex:col('ejercicio'),desc:col('descripcion'),se:col('series'),re:col('repeticiones'),kg:col('carga'),tw:col('trabajo'),tr:col('pausa'),pct:col('intensidad'),min:col('duracion'),lg:col('largo'),an:col('ancho'),jug:col('jugadores sim'),ne:col('ne ('),dist:col('distancia'),dia:col('dia'),n:col('notas'),parte:col('parte'),mat:col('material'),mi:col('micro'),rp:col('rpe por'),real:col('minutos reales'),grupo:col('grupo')};
   function g(r,k){var i=C[k];return i<0?'':r[i];}
   st.pcol={bl:C.bl,ex:C.ex,min:C.min}; var reals=[];
   vals.slice(1).forEach(function(r,ix){
     var t=cdate(g(r,'t')); if(t==null)return;
     var o_={t:t,team:String(g(r,'team')||'').trim(),ses:String(g(r,'ses')||'').trim(),ord:num(g(r,'ord')),ix:ix,row:ix+2,bloque:String(g(r,'bl')||'').trim(),obj:String(g(r,'obj')||'').trim(),tipo:String(g(r,'tipo')||'').trim()||'Otro',ex:String(g(r,'ex')||'').trim(),desc:String(g(r,'desc')||'').trim(),
       se:num(g(r,'se')),re:num(g(r,'re')),kg:num(g(r,'kg')),tw:num(g(r,'tw')),tr:num(g(r,'tr')),pct:num(g(r,'pct')),min:num(g(r,'min')),lg:num(g(r,'lg')),an:num(g(r,'an')),jug:num(g(r,'jug')),ne:num(g(r,'ne')),dist:num(g(r,'dist')),dia:String(g(r,'dia')||'').trim(),n:String(g(r,'n')||'').trim(),
-      parte:String(g(r,'parte')||'').trim(),rp:String(g(r,'rp')||'').trim(),real:num(g(r,'real')),grupo:String(g(r,'grupo')||'').trim()};
+      parte:String(g(r,'parte')||'').trim(),mat:String(g(r,'mat')||'').trim(),mi:String(g(r,'mi')||'').trim(),rp:String(g(r,'rp')||'').trim(),real:num(g(r,'real')),grupo:String(g(r,'grupo')||'').trim()};
     /* fila «Duración real» al final de cada sesión: no es una tarea, es lo que duró de verdad */
     if(norm(o_.parte)==='duracion real'){reals.push({t:t,team:o_.team,ses:o_.ses,real:o_.min,row:o_.row});return;}
     out.push(o_);
@@ -5260,7 +5393,7 @@ var MT_EST=['Pendiente','Jugado','Suspendido','Aplazado','Sin confirmar','Anulad
 var TP_COL=['Alto','Medio','Suave','Descanso'];
 var TP_LET={Alto:'A',Medio:'M',Suave:'S',Descanso:'D',Partido:'P'};
 var TP_TXT={Alto:'Día de carga alta',Medio:'Carga media',Suave:'Carga suave',Descanso:'Descanso',Partido:'Partido'};
-st.kmo=null; st.ktab='mes'; st.ksel=null; st.kf=null; st.kmsg=null; st.kimp={team:'',comp:'',jor:'',txt:'',msg:null}; st.ksaving=false;
+st.kmo=null; st.ktab='mes'; st.ksel=null; st.kopen=false; st.kteam=null; st.kf=null; st.kmsg=null; st.kimp={team:'',comp:'',jor:'',txt:'',msg:null}; st.ksaving=false;
 st.calView=st.calView||null;st.trainEdit=st.trainEdit||{};
 if(typeof ICON==='object')ICON.cal='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 14h2M12 14h2M16 14h.01M8 17h2M12 17h2"/></svg>';
 
@@ -5310,21 +5443,30 @@ function cellTxt(i){
 }
 function matchTxt(m){return (m.lugar&&norm(m.lugar)==='casa'?'vs ':'en ')+m.rival+(m.hora?' · '+m.hora:'')+(m.est==='Jugado'&&m.res?' · '+m.res:(m.est!=='Pendiente'?' · '+m.est.toLowerCase():''));}
 
+function calRange(m0){var mEnd=Date.UTC(new Date(m0).getUTCFullYear(),new Date(m0).getUTCMonth()+1,0);return {g0:weekStart(m0,0),g1:weekStart(mEnd,0)+6*DAY,mEnd:mEnd};}
+function calMicro(days,teams){var m='';(st.plan||[]).some(function(r){if(r.mi&&r.t>=days[0]&&r.t<=days[days.length-1]&&teams.indexOf(r.team)>=0){m=r.mi;return true;}return false;});return m;}
+var KPLAN_ICO='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>';
 function calCell(t,m0,infos,today,sel){
-  var teams=calTeams(), out=new Date(t).getUTCMonth()!==new Date(m0).getUTCMonth(), d=new Date(t).getUTCDate(), parts=[], lab=longDay(t);
-  var h='<button type="button" class="kd'+(out?' out':'')+(t===today?' today':'')+(t===sel?' sel':'')+'" data-x="kday" data-v="'+t+'" tabindex="'+(t===sel?0:-1)+'" aria-pressed="'+(t===sel)+'" aria-label="@@"><span class="kn">'+d+'</span>';
+  var teams=calTeams(), many=teams.length>1, out=new Date(t).getUTCMonth()!==new Date(m0).getUTCMonth(), d=new Date(t).getUTCDate(), parts=[], lab=longDay(t), hasPlan=false, body='';
   teams.forEach(function(team){
-    var i=infos[team][t], txt=cellTxt(i), tp=i.tipo;
-    if(tp||i.mt.length){
-      h+='<span class="kl tp-'+(tp||'x')+(i.isReal?' real':'')+'"><b class="kab">'+(teams.length>1?teamLetter(team):'')+'</b>'+(tp?'<b class="kty" aria-hidden="true">'+TP_LET[tp]+'</b>':'')+'<span class="kv">'+esc(txt)+'</span></span>';
-      parts.push(teamName(team)+': '+(TP_TXT[tp]||'sin carga')+(i.v>0?', '+fi(i.v)+' UA'+(i.isReal?'':' previstas'):''));
+    var i=infos[team][t], tp=i.tipo, plan=calPlanOn(team,t), train=!plan&&!i.isReal&&calTrainOn(team,t), cr=many?'<b class="kab">'+teamLetter(team)+'</b>':'';
+    if(plan)hasPlan=true;
+    if(tp&&tp!=='Partido'){
+      body+='<span class="kl tp-'+tp+(i.isReal?' real':' prev')+'">'+cr+'<b class="kty" aria-hidden="true">'+TP_LET[tp]+'</b><span class="kv">'+esc(i.v>0?(i.isReal?'':'≈')+fi(i.v):tp==='Descanso'?'Desc.':'')+'</span></span>';
+      parts.push(teamName(team)+': '+TP_TXT[tp]+(i.v>0?', '+fi(i.v)+' UA'+(i.isReal?' registradas':' previstas'):''));
+    } else if(!tp&&(plan||train)){
+      body+='<span class="kl tp-x prev">'+cr+'<span class="kv">Entreno</span></span>'; parts.push(teamName(team)+': entreno');
     }
-    i.mt.forEach(function(m){h+='<span class="km"><b class="kab">'+(teams.length>1?teamLetter(team):'')+'</b>'+esc(matchTxt(m))+'</span>'; parts.push(teamName(team)+' '+matchTxt(m));});
+    i.mt.forEach(function(m){
+      body+='<span class="km">'+cr+'<b class="kmb" aria-hidden="true">P</b><span class="kv">'+esc(matchTxt(m))+'</span>'+(i.v>0?'<span class="kmu">'+fi(i.v)+'</span>':'')+'</span>';
+      parts.push(teamName(team)+': partido '+matchTxt(m)+(i.v>0?', '+fi(i.v)+' UA':''));
+    });
   });
-  teams.forEach(function(team){calDayStatuses(team,t,infos[team][t]).forEach(function(status){h+='<span class="pill ktrain '+(status==='Hecho'?'v':status==='Partido'?'p':'a')+'">'+(teams.length>1?'<b>'+teamLetter(team)+'</b> ':'')+esc(status)+'</span>';parts.push(teamName(team)+': '+status);});});
-  var ind=typeof ipDayList==='function'?ipDayList(t):[]; if(ind.length){h+='<span class="pill ktrain v">Indiv. ×'+ind.length+'</span>'; parts.push(ind.length+' '+plural(ind.length,'sesión individual','sesiones individuales'));}
+  var ind=typeof ipDayList==='function'?ipDayList(t):[];
+  if(ind.length){body+='<span class="kind">Indiv. ×'+ind.length+'</span>'; parts.push(ind.length+' '+plural(ind.length,'sesión individual','sesiones individuales'));}
+  if(hasPlan)parts.push('sesión en la hoja: pulsa para ver la planificación');
   var al=esc(lab+(parts.length?'. '+parts.join('. '):'. Sin nada'));
-  return h.replace('@@',function(){return al;})+'</button>';
+  return '<button type="button" class="kd'+(out?' out':'')+(t===today?' today':'')+(t===sel?' sel':'')+(hasPlan?' hasplan':'')+'" data-x="kday" data-v="'+t+'" tabindex="'+(t===sel?0:-1)+'" aria-haspopup="dialog" aria-label="'+al+'"><span class="kdh"><span class="kn">'+d+'</span>'+(hasPlan?'<i class="kpln" title="Sesión planificada">'+KPLAN_ICO+'</i>':'')+'</span>'+body+'</button>';
 }
 function weekSum(infos,team,days){var s=0,p=0; days.forEach(function(t){var i=infos[team][t]; if(i.isReal)s+=i.real; else p+=i.plan.ua;}); return {real:s,plan:p};}
 
@@ -5368,26 +5510,87 @@ function calWeeks(infos,days){
   return s+'</svg>';
 }
 
-/* ---------- panel del día ---------- */
-function calPanel(infos,L,sel){
-  var teams=calTeams(), h='<section class="block kpanel" id="kpanel"><div class="sect"><h2>'+esc(longDay(sel))+'</h2><span>'+(sel===oaToday()?'hoy':'')+'</span></div>';
-  teams.forEach(function(team){
-    var i=infos[team][sel], f=st.kf&&st.kf.mode==='obj'&&st.kf.team===team?st.kf:null, ob=i.ob;
-    h+='<div class="kteam"><h3>'+(teams.length>1?'<img class="kcrest" src="'+CREST[TEAM_KEY[team]]+'" alt="">':'')+esc(teamName(team))+(i.tipo?' <span class="ktp tp-'+i.tipo+'">'+TP_TXT[i.tipo]+(i.man?'':' <small>(según la carga)</small>')+'</span>':'')+'</h3>';
-    if(i.mt.length)h+='<ul class="kml">'+i.mt.map(function(m){return '<li><b>Partido</b> '+esc(matchTxt(m))+(m.comp?' · '+esc(m.comp):'')+(m.jor?' · jornada '+esc(m.jor):'')+'</li>';}).join('')+'</ul>';
-    h+='<div class="kpv"><div><span>Carga prevista</span><b>'+(i.plan.ua>0?fi(i.plan.ua)+' UA':'–')+'</b><small>'+(i.plan.min>0?f1(i.plan.min)+' min de plan':'sin plan ese día')+'</small></div><div><span>Registrada</span><b>'+(i.real>0?fi(i.real)+' UA':'–')+'</b><small>media por jugador</small></div><div><span>Objetivo</span><b>'+(ob&&ob.ua!=null?fi(ob.ua)+' UA':'–')+'</b><small>'+esc(ob&&ob.n?ob.n:'sin nota')+'</small></div></div>';
-    if(i.plan.tasks.length)h+='<ul class="ktk">'+i.plan.tasks.map(function(x){return '<li>'+esc(x.name)+' <small>'+f1(x.min)+' min · RPE ≈ '+f1(x.rpe)+' ('+x.src+')</small></li>';}).join('')+'</ul>';
-    if(f){
-      h+='<div class="formbox" style="margin-top:12px"><span class="lblx">Intención del día</span><div class="seg wrap" role="group" aria-label="Tipo de día">'+TP_COL.map(function(tp){return '<button type="button" data-x="ktipo" data-v="'+tp+'" aria-pressed="'+(f.tipo===tp)+'">'+tp+'</button>';}).join('')+'</div><div class="form" style="margin-top:12px"><div class="fld"><label for="kf-ua">Carga objetivo (UA por jugador)</label><input id="kf-ua" data-xf="ua" data-xk="1" type="number" min="0" step="10" inputmode="numeric" value="'+esc(f.ua)+'" placeholder="Opcional"></div><div class="fld wide"><label for="kf-n">Nota</label><input id="kf-n" data-xf="n" data-xk="1" value="'+esc(f.n)+'" placeholder="Ej.: más volumen, última carga antes del partido"></div></div><div class="actions"><button class="btn primary" data-x="kobjsave"'+(st.ksaving?' disabled':'')+'>Guardar intención</button>'+(ob&&(ob.tipo||ob.ua!=null||ob.n)?'<button class="btn" data-x="kobjclear">Quitar la intención</button>':'')+'<button class="btn" data-x="kcancel">Cancelar</button></div>'+(st.kmsg?'<div class="toast '+st.kmsg.k+'" role="status">'+esc(st.kmsg.t)+(st.kmsg.p?' '+permBtn():'')+'</div>':'')+'</div>';
-    } else {
-      h+='<div class="actions" style="margin-top:12px"><button class="btn" data-x="kobj" data-v="'+esc(team)+'">'+(ob?'Cambiar la intención':'Marcar la intención del día')+'</button><button class="btn" data-x="kgo" data-v="'+esc(team)+'">'+(i.plan.ua>0||i.real>0?'Abrir en Sesión en campo':'Planificar o registrar este día')+'</button><button class="btn" data-x="kmatch" data-v="'+esc(team)+'">Añadir partido</button></div>';
-    }
-    h+='</div>';
+/* ---------- vista previa del día: la planificación de la hoja de microciclos (PLAN) por partes, bloques y tareas ---------- */
+function kpCls(p){var n=norm(p);return n.indexOf('calent')===0?'p1':n.indexOf('vuelta')===0?'p4':n.indexOf('acond')===0?'p3':'p2';}
+function calSheetTeam(sel){
+  var teams=calTeams(); if(teams.length===1)return teams[0];
+  if(teams.indexOf(st.kteam)<0){var w=teams.filter(function(tm){return calPlanOn(tm,sel);})[0]; st.kteam=w||teams[0];}
+  return st.kteam;
+}
+function kxMeta(r){
+  var c=planCalc(r)||{}, a=[], pct=r.pct!=null&&r.pct<=1.5?r.pct*100:r.pct;
+  if(c.dur>0)a.push(['Tiempo',f1(c.dur)+' min']);
+  if(r.se&&r.re)a.push(['Series × rep.',fi(r.se)+' × '+fi(r.re)]); else if(r.se)a.push(['Series',fi(r.se)]); else if(r.re)a.push(['Repeticiones',fi(r.re)]);
+  if(r.tw&&r.tr)a.push(['Trabajo / pausa',fi(r.tw)+' s / '+fi(r.tr)+' s']); else if(r.tw)a.push(['Trabajo',fi(r.tw)+' s']); else if(r.tr)a.push(['Pausa',fi(r.tr)+' s']);
+  if(pct)a.push(['Intensidad',fi(pct)+' %']);
+  if(r.kg)a.push(['Carga',f1(r.kg)+' kg']);
+  if(r.lg&&r.an)a.push(['Espacio',fi(r.lg)+' × '+fi(r.an)+' m'+(r.jug?' · '+f1(r.lg*r.an/r.jug)+' m²/jug.':'')]);
+  if(r.jug)a.push(['Jugadores',fi(r.jug)]);
+  if(r.dist)a.push(['Distancia',fi(r.dist)+' m']);
+  if(r.ne)a.push(['NE',fi(r.ne)+'/10']);
+  if(r.grupo)a.push(['Grupo',r.grupo]);
+  return a;
+}
+function kxDl(a){return a.length?'<dl class="kxm">'+a.map(function(x){return '<div><dt>'+esc(x[0])+'</dt><dd>'+esc(x[1])+'</dd></div>';}).join('')+'</dl>':'';}
+function kxNotes(r,ex){
+  return (r.desc?'<p class="kxd">'+esc(r.desc)+'</p>':'')+(r.n?'<p class="kxn"><b>Notas</b> '+esc(r.n)+'</p>':'')+(r.mat?'<p class="kxn"><b>Material</b> '+esc(r.mat)+'</p>':'');
+}
+function calPlanHtml(rows){
+  rows=rows.slice().sort(function(a,b){var x=a.ord==null?1e6:a.ord, y=b.ord==null?1e6:b.ord; return (x-y)||(a.ix-b.ix);});
+  var ses=[], parts=[], cur=null, blk=null;
+  rows.forEach(function(r){if(r.ses&&ses.indexOf(r.ses)<0)ses.push(r.ses);});
+  rows.forEach(function(r){
+    var pn=r.parte||'Sesión';
+    if(!cur||norm(cur.name)!==norm(pn)||(ses.length>1&&cur.ses!==r.ses)){cur={name:pn,ses:r.ses,blocks:[],min:0};parts.push(cur);blk=null;}
+    var bn=r.bloque||r.ex||r.tipo||'Tarea';
+    if(!blk||norm(blk.name)!==norm(bn)||blk.ord!==r.ord){blk={name:bn,ord:r.ord,rows:[],min:0};cur.blocks.push(blk);}
+    var m=(planCalc(r)||{}).dur||0; blk.rows.push(r); blk.min+=m; cur.min+=m;
   });
+  var tot=parts.reduce(function(s,p){return s+p.min;},0), h='';
+  if(tot>0)h+='<div class="ktl" role="img" aria-label="'+esc('Reparto de la sesión: '+parts.map(function(p){return p.name+' '+fi(p.min)+' min';}).join(', '))+'">'+parts.map(function(p){return p.min>0?'<i class="'+kpCls(p.name)+'" style="flex:'+p.min.toFixed(1)+'"></i>':'';}).join('')+'</div><div class="ktlk">'+parts.map(function(p){return p.min>0?'<span><i class="'+kpCls(p.name)+'"></i>'+esc(p.name)+' <b>'+fi(p.min)+'′</b></span>':'';}).join('')+'</div>';
+  var lastSes=null;
+  parts.forEach(function(p){
+    if(ses.length>1&&p.ses!==lastSes){h+='<h3 class="kses">'+esc(p.ses||'Sesión')+'</h3>'; lastSes=p.ses;}
+    h+='<section class="kpart '+kpCls(p.name)+'"><div class="kph"><h3>'+esc(p.name)+'</h3><span>'+p.blocks.length+' '+plural(p.blocks.length,'bloque','bloques')+(p.min>0?' · <b>'+fi(p.min)+' min</b>':'')+'</span></div>';
+    p.blocks.forEach(function(b,bi){
+      var one=b.rows.length===1&&(!b.rows[0].ex||norm(b.rows[0].ex)===norm(b.name)), r0=b.rows[0], tags=[];
+      if(r0.tipo&&r0.tipo!=='Otro')tags.push(r0.tipo);
+      h+='<article class="kblk"><div class="kbh"><span class="kord">'+(b.ord!=null?fi(b.ord):bi+1)+'</span><div class="kbt"><b>'+esc(b.name)+'</b>'+(r0.obj?'<small>'+esc(r0.obj)+'</small>':'')+'</div>'+tags.map(function(x){return '<span class="ktag">'+esc(x)+'</span>';}).join('')+(b.min>0?'<span class="kbm">'+f1(b.min)+'′</span>':'')+'</div>';
+      if(one)h+=kxDl(kxMeta(r0).filter(function(x){return x[0]!=='Tiempo';}))+kxNotes(r0);
+      else h+='<ol class="kex">'+b.rows.map(function(r){var mt=kxMeta(r);return '<li><div class="kxt"><b>'+esc(r.ex||r.tipo||'Tarea')+'</b>'+(r.tipo&&r.tipo!=='Otro'&&r.tipo!==r0.tipo?'<span class="ktag">'+esc(r.tipo)+'</span>':'')+'</div>'+kxDl(mt)+kxNotes(r)+'</li>';}).join('')+'</ol>';
+      h+='</article>';
+    });
+    h+='</section>';
+  });
+  return h;
+}
+function calSheet(infos,sel){
+  var teams=calTeams(), many=teams.length>1, team=calSheetTeam(sel), i=infos[team]&&infos[team][sel];
+  if(!i)return '';
+  var f=st.kf&&st.kf.mode==='obj'&&st.kf.team===team?st.kf:null, ob=i.ob, rows=planFor(sel,team), real=(st.planReal||[]).filter(function(r){return r.t===sel&&r.team===team&&r.real>0;})[0];
+  var ses=[], mi='', mats=[];
+  rows.forEach(function(r){if(r.ses&&ses.indexOf(r.ses)<0)ses.push(r.ses); if(!mi&&r.mi)mi=r.mi; String(r.mat||'').split(/[,;·\n]+/).forEach(function(x){x=x.trim(); if(x&&mats.map(norm).indexOf(norm(x))<0)mats.push(x);});});
+  if(!mi)mi=calMicro([weekStart(sel,0),weekStart(sel,0)+6*DAY],[team]);
+  var pref=(st.train||[]).filter(function(x){return x.team===team;})[0]||{}, train=calTrainOn(team,sel);
+  var h='<div class="kshbg" data-x="kclose" aria-hidden="true"></div><div class="ksh" id="kpanel" role="dialog" aria-modal="true" aria-labelledby="ksh-t" tabindex="-1">';
+  h+='<div class="kshh"><button type="button" class="btn sq" data-x="kstep" data-v="-1" aria-label="Día anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="kshtt"><span class="kshk">Planificación del día'+(sel===oaToday()?' · hoy':'')+'</span><h2 id="ksh-t">'+esc(longDay(sel))+'</h2></div><button type="button" class="btn sq" data-x="kstep" data-v="1" aria-label="Día siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button type="button" class="btn sq kshx" data-x="kclose" aria-label="Cerrar la vista previa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>';
+  if(many)h+='<div class="seg kshteam" role="group" aria-label="Equipo">'+teams.map(function(tm){var p=calPlanOn(tm,sel);return '<button type="button" data-x="kteam" data-v="'+esc(tm)+'" aria-pressed="'+(tm===team)+'"><img class="kcr" src="'+CREST[TEAM_KEY[tm]]+'" alt="">'+esc(teamName(tm))+(p?'<i class="kdot" title="Con sesión en la hoja"></i>':'')+'</button>';}).join('')+'</div>';
+  h+='<div class="kshb">';
+  h+='<div class="kid"><img class="kcrest" src="'+CREST[TEAM_KEY[team]]+'" alt=""><div><b>'+esc(teamName(team))+'</b><span>'+esc([ses.join(' · '),mi?'Microciclo '+mi:''].filter(Boolean).join(' · ')||(train?'Día de entreno habitual':'Sin sesión en la hoja'))+(pref.hora&&(rows.length||train)?' · '+esc(pref.hora):'')+(pref.campo&&(rows.length||train)?' · '+esc(pref.campo):'')+'</span></div>'+(i.tipo?'<span class="ktp tp-'+i.tipo+'">'+TP_TXT[i.tipo]+(i.man||i.tipo==='Partido'?'':' <small>(según la carga)</small>')+'</span>':'')+'</div>';
+  if(i.mt.length)h+=i.mt.map(function(m){return '<div class="kmt"><b>Partido</b><span>'+esc(matchTxt(m))+'</span><small>'+esc([m.comp,m.jor?'jornada '+m.jor:'',m.campo].filter(Boolean).join(' · '))+'</small></div>';}).join('');
+  var pm=i.plan.min;
+  if(pm>0||i.plan.ua>0||i.real>0||ob)h+='<div class="kpv"><div><span>Duración</span><b>'+(pm>0?fi(pm)+' min':'–')+'</b><small>'+(real?'real: '+fi(real.real)+' min':pm>0?'suma del plan':'sin plan')+'</small></div><div><span>Carga prevista</span><b>'+(i.plan.ua>0?fi(i.plan.ua)+' UA':'–')+'</b><small>minutos × RPE esperado</small></div><div><span>Registrada</span><b>'+(i.real>0?fi(i.real)+' UA':'–')+'</b><small>media por jugador</small></div><div><span>Objetivo</span><b>'+(ob&&ob.ua!=null?fi(ob.ua)+' UA':'–')+'</b><small>'+esc(ob&&ob.n?ob.n:'sin nota')+'</small></div></div>';
+  if(mats.length)h+='<div class="kmat"><span>Material</span>'+mats.map(function(x){return '<b>'+esc(x)+'</b>';}).join('')+'</div>';
+  if(rows.length)h+=calPlanHtml(rows);
+  else h+='<div class="kempty"><b>'+(i.mt.length?'Día de partido':'No hay sesión en la hoja de microciclos')+'</b><p>'+(i.mt.length?'Los partidos no llevan tareas en PLAN.':'Escribe las tareas de este día en la pestaña PLAN (fecha, equipo, parte, bloque y ejercicio) y pulsa Actualizar: aparecerán aquí por partes y bloques.')+'</p>'+(window.QPDB&&QPDB.microUrl&&!i.mt.length?'<a class="btn" href="'+QPDB.microUrl+'" target="_blank" rel="noopener">Abrir hoja de microciclos</a>':'')+'</div>';
   var ind=typeof ipDayList==='function'?ipDayList(sel):[];
-  if(ind.length)h+='<div class="kteam"><h3>Programas individuales</h3><ul class="ktk">'+ind.map(function(x){return '<li><button class="nm" data-act="ipgo" data-v="'+esc(x.j)+'">'+esc(title(x.j))+'</button> <small>'+esc(x.s)+' · '+x.n+' '+plural(x.n,'serie','series')+'</small></li>';}).join('')+'</ul></div>';
+  if(ind.length)h+='<section class="kpart p3"><div class="kph"><h3>Programas individuales</h3><span>'+ind.length+'</span></div><ul class="ktk">'+ind.map(function(x){return '<li><button class="nm" data-act="ipgo" data-v="'+esc(x.j)+'">'+esc(title(x.j))+'</button> <small>'+esc(x.s)+' · '+x.n+' '+plural(x.n,'serie','series')+'</small></li>';}).join('')+'</ul></section>';
+  if(f){
+    h+='<div class="formbox" style="margin-top:14px"><span class="lblx">Intención del día</span><div class="seg wrap" role="group" aria-label="Tipo de día">'+TP_COL.map(function(tp){return '<button type="button" data-x="ktipo" data-v="'+tp+'" aria-pressed="'+(f.tipo===tp)+'">'+tp+'</button>';}).join('')+'</div><div class="form" style="margin-top:12px"><div class="fld"><label for="kf-ua">Carga objetivo (UA por jugador)</label><input id="kf-ua" data-xf="ua" data-xk="1" type="number" min="0" step="10" inputmode="numeric" value="'+esc(f.ua)+'" placeholder="Opcional"></div><div class="fld wide"><label for="kf-n">Nota</label><input id="kf-n" data-xf="n" data-xk="1" value="'+esc(f.n)+'" placeholder="Ej.: más volumen, última carga antes del partido"></div></div><div class="actions"><button class="btn primary" data-x="kobjsave"'+(st.ksaving?' disabled':'')+'>Guardar intención</button>'+(ob&&(ob.tipo||ob.ua!=null||ob.n)?'<button class="btn" data-x="kobjclear">Quitar la intención</button>':'')+'<button class="btn" data-x="kcancel">Cancelar</button></div>'+(st.kmsg?'<div class="toast '+st.kmsg.k+'" role="status">'+esc(st.kmsg.t)+(st.kmsg.p?' '+permBtn():'')+'</div>':'')+'</div>';
+  }
   if(st.kf&&st.kf.mode==='match')h+=mtForm();
-  return h+'</section>';
+  h+='</div><div class="kshf"><button class="btn primary" data-x="kgo" data-v="'+esc(team)+'">'+(rows.length||i.real>0?'Abrir en Sesión de hoy':'Planificar o registrar')+'</button><button class="btn" data-x="kobj" data-v="'+esc(team)+'">'+(ob?'Cambiar intención':'Intención del día')+'</button><button class="btn" data-x="kmatch" data-v="'+esc(team)+'">Añadir partido</button></div></div>';
+  return h;
 }
 function mtForm(){
   var f=st.kf, h='<div class="formbox" style="margin-top:14px"><h3 style="font:700 17px Saira,sans-serif;margin:0 0 12px">Añadir partido · '+esc(longDay(f.t))+'</h3><div class="form">'+
@@ -5405,27 +5608,30 @@ function mtForm(){
 /* ---------- pantalla del mes ---------- */
 function cCal(){
   if(st.ktab==='partidos')return cPartidos();
-  var m0=calMonth(), teams=calTeams(), today=oaToday(), g0=weekStart(m0,0), mEnd=Date.UTC(new Date(m0).getUTCFullYear(),new Date(m0).getUTCMonth()+1,0), g1=weekStart(mEnd,0)+6*DAY, days=[], t;
+  var m0=calMonth(), teams=calTeams(), many=teams.length>1, today=oaToday(), R=calRange(m0), g0=R.g0, g1=R.g1, mEnd=R.mEnd, days=[], t;
   for(t=g0;t<=g1;t+=DAY)days.push(t);
-  if(st.ksel==null||st.ksel<g0||st.ksel>g1)st.ksel=(today>=m0&&today<=mEnd)?today:m0;
+  if(st.ksel==null||st.ksel<g0||st.ksel>g1){st.ksel=(today>=m0&&today<=mEnd)?today:m0; st.kopen=false;}
   var L=calLoads(teams), infos={}, refs={};
   teams.forEach(function(tm){refs[tm]=calRef(L,tm,days); infos[tm]={}; days.forEach(function(d){infos[tm][d]=dayInfo(L,tm,d,refs[tm]);});});
-  var inM=days.filter(function(d){return d>=m0&&d<=mEnd;}), nMatch=0, nPlan=0, nReal=0;
-  teams.forEach(function(tm){inM.forEach(function(d){var i=infos[tm][d]; nMatch+=i.mt.length; if(i.isReal)nReal++; else if(i.plan.ua>0)nPlan++;});});
-  var h='<div class="titlerow"><h1>Calendario</h1>'+chipTeam()+'</div><p class="finding"><b>'+esc(monthLabel(m0))+'</b>: '+nMatch+' '+plural(nMatch,'partido','partidos')+', '+nReal+' '+plural(nReal,'día con carga registrada','días con carga registrada')+' y '+nPlan+' '+plural(nPlan,'día con carga prevista','días con carga prevista')+'. Pulsa un día para ver el detalle y marcar tu intención (por ejemplo, el martes más cargado).</p>'+tabsHtml();
-  h+='<div class="filters"><div class="kbar"><button type="button" class="btn sq" data-x="kprev" aria-label="Mes anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><b class="kmo">'+esc(monthLabel(m0))+'</b><button type="button" class="btn sq" data-x="knext" aria-label="Mes siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button type="button" class="btn" data-x="ktoday">Hoy</button></div><label class="fld">Ver: <select data-x="cal-view"><option value="'+TEAMS[0]+'"'+(st.calView===TEAMS[0]?' selected':'')+'>Juvenil</option><option value="'+TEAMS[1]+'"'+(st.calView===TEAMS[1]?' selected':'')+'>Regional</option><option value="Ambos"'+(st.calView==='Ambos'?' selected':'')+'>Ambos</option></select></label></div>';
+  var inM=days.filter(function(d){return d>=m0&&d<=mEnd;}), S={};
+  teams.forEach(function(tm){var o=S[tm]={mt:0,ses:0,real:0,plan:0}; inM.forEach(function(d){var i=infos[tm][d]; o.mt+=i.mt.length; if(calPlanOn(tm,d))o.ses++; if(i.isReal)o.real+=i.real; else if(d>=today)o.plan+=i.plan.ua;});});
+  var h='<div class="titlerow"><h1>Calendario</h1>'+chipTeam()+'</div><p class="finding"><b>Periodización de '+esc(monthLabel(m0))+'</b>: tipo de día, carga prevista y registrada y partidos. Pulsa un día para ver su planificación tal como está en tu hoja de microciclos.</p>'+tabsHtml();
+  h+='<div class="kbar2"><div class="kbar"><button type="button" class="btn sq" data-x="kprev" aria-label="Mes anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 class="kmo">'+esc(monthLabel(m0))+'</h2><button type="button" class="btn sq" data-x="knext" aria-label="Mes siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button type="button" class="btn" data-x="ktoday">Hoy</button></div><div class="seg" role="group" aria-label="Equipo del calendario">'+[[TEAMS[0],'Juvenil'],[TEAMS[1],'Regional'],['Ambos','Ambos']].map(function(x){return '<button type="button" data-x="kview" data-v="'+esc(x[0])+'" aria-pressed="'+(st.calView===x[0])+'">'+x[1]+'</button>';}).join('')+'</div></div>';
   if(st.mstat.k==='err'||st.ostat.k==='err')h+='<div class="toast err" role="alert">No se pudo leer la pestaña '+(st.mstat.k==='err'?'PARTIDOS':'OBJETIVOS')+' de tu hoja. Si la has borrado o renombrado, vuelve a crearla con las mismas cabeceras y pulsa Actualizar.</div>';
   if(st.tstat.k==='err')h+='<div class="toast err" role="alert">No se pudo leer ENTRENOS. Comprueba la pestaña y sus columnas Equipo, Días habituales, Hora, Campo, Desde y Notas.</div>';
-  h+='<div class="klegend" aria-label="Leyenda">'+['Alto','Medio','Suave','Descanso','Partido'].map(function(tp){return '<span><i class="tp-'+tp+'"></i><b>'+TP_LET[tp]+'</b> '+TP_TXT[tp]+'</span>';}).join('')+'<span class="mut">Número con ≈: carga prevista · sin ≈: registrada (UA por jugador) '+qh('UA')+'</span></div>';
-  h+='<div class="kgrid" role="group" aria-label="Calendario de '+esc(monthLabel(m0))+'"><div class="khead" aria-hidden="true">'+['lun','mar','mié','jue','vie','sáb','dom'].map(function(x){return '<span>'+x+'</span>';}).join('')+'<span class="kwh">Semana</span></div>';
+  function tile(lab,k,fmt,sub){return '<div class="kst"><span>'+lab+'</span>'+teams.map(function(tm){return '<b>'+(many?teamLetter(tm):'')+fmt(S[tm][k])+'</b>';}).join('')+'<small>'+sub+'</small></div>';}
+  h+='<div class="kstats">'+tile('Partidos','mt',function(v){return fi(v);},'en el mes')+tile('Sesiones en la hoja','ses',function(v){return fi(v);},'días con plan en PLAN')+tile('Registrada','real',function(v){return v>0?fi(v)+' <i>UA</i>':'–';},'suma del mes por jugador')+tile('Prevista','plan',function(v){return v>0?fi(v)+' <i>UA</i>':'–';},'de hoy a fin de mes')+'</div>';
+  h+='<div class="klegend" aria-label="Leyenda">'+['Alto','Medio','Suave','Descanso'].map(function(tp){return '<span><i class="tp-'+tp+'"></i>'+TP_TXT[tp]+'</span>';}).join('')+'<span><i class="tp-Partido"></i>Partido</span><span><i class="kleg-prev"></i>Previsto (≈)</span><span><i class="kleg-plan">'+KPLAN_ICO+'</i>Sesión en la hoja</span>'+qh('UA')+'</div>';
+  h+='<div class="kgrid'+(many?' many':'')+'" role="group" aria-label="Calendario de '+esc(monthLabel(m0))+'"><div class="khead" aria-hidden="true">'+['lun','mar','mié','jue','vie','sáb','dom'].map(function(x){return '<span>'+x+'</span>';}).join('')+'<span class="kwh">Semana</span></div>';
   for(var k=0;k<days.length;k+=7){
-    var wk=days.slice(k,k+7);
-    h+='<div class="kweek">'+wk.map(function(d){return calCell(d,m0,infos,today,st.ksel);}).join('')+'<div class="kw" aria-label="Total de la semana">'+teams.map(function(tm){var s=weekSum(infos,tm,wk); return '<span>'+(teams.length>1?'<b class="kab">'+teamLetter(tm)+'</b>':'')+(s.real+s.plan>0?fi(s.real+s.plan):'–')+'</span>';}).join('')+'<small>UA</small></div></div>';
+    var wk=days.slice(k,k+7), mi=calMicro(wk,teams);
+    h+='<div class="kweek">'+wk.map(function(d){return calCell(d,m0,infos,today,st.ksel);}).join('')+'<div class="kw" aria-label="'+esc('Semana del '+fs(wk[0])+(mi?', microciclo '+mi:'')+': '+teams.map(function(tm){var s=weekSum(infos,tm,wk);return teamName(tm)+' '+fi(s.real+s.plan)+' UA';}).join(', '))+'">'+(mi?'<em class="kmi">'+esc(mi)+'</em>':'')+teams.map(function(tm){var s=weekSum(infos,tm,wk); return '<span>'+(many?'<b class="kab">'+teamLetter(tm)+'</b>':'')+(s.real+s.plan>0?fi(s.real+s.plan):'–')+'</span>';}).join('')+'<small>UA</small></div></div>';
   }
-  h+='</div>'+calPanel(infos,L,st.ksel);
-  teams.forEach(function(tm){h+='<section class="block"><div class="sect"><h2>Carga de cada día · '+esc(teamName(tm))+'</h2><span>rojo oscuro: día alto · círculo: partido · barras vacías: previsto</span></div><div class="kchwrap">'+calProfile(infos,tm,inM,today)+'</div></section>';});
+  h+='</div>';
+  teams.forEach(function(tm){h+='<section class="block"><div class="sect"><h2>Carga de cada día · '+esc(teamName(tm))+'</h2><span>color: tipo de día · rayado: previsto · círculo: partido</span></div><div class="kchwrap">'+calProfile(infos,tm,inM,today)+'</div></section>';});
   h+='<section class="block"><div class="sect"><h2>Carga de cada semana</h2><span>suma de UA por jugador · relleno: registrado · contorno: previsto</span></div><div class="klegend">'+teams.map(function(tm,i){return '<span><i class="wt'+i+'"></i>'+esc(teamName(tm))+'</span>';}).join('')+'</div><div class="kchwrap">'+calWeeks(infos,days)+'</div><p class="foot">La carga prevista es el tiempo del plan por el RPE esperado de cada tarea (el de tu historial o el de la pestaña Semana). El tipo de día sale de la carga relativa del mes (alto desde el 70 % del día más cargado, medio desde el 40 %) salvo que marques tu intención. Los partidos vienen de la pestaña PARTIDOS de la hoja.</p></section>';
   h+=calTrainForm()+calUpcoming();
+  if(st.kopen)h+=calSheet(infos,st.ksel);
   return h;
 }
 
@@ -5465,7 +5671,9 @@ function cPartidos(){
 }
 
 /* ---------- acciones ---------- */
-function kKeep(){var y=window.scrollY; render(true); window.scrollTo(0,y);}
+function kKeep(){var y=window.scrollY, b=document.querySelector('.kshb'), by=b?b.scrollTop:0; render(true); window.scrollTo(0,y); var nb=document.querySelector('.kshb'); if(nb&&b)nb.scrollTop=by;}
+function kFocusSheet(){var d=document.querySelector('.ksh'); if(d)d.focus({preventScroll:true});}
+function kCloseSheet(){st.kopen=false; st.kf=null; st.kmsg=null; kKeep(); var sd=document.querySelector('.kd.sel'); if(sd)sd.focus({preventScroll:true});}
 function kMsg(k,t,e){st.kmsg={k:k,t:t,p:e?permCode(e):false};}
 function kSaveObj(clear){
   var f=st.kf; if(!f||st.ksaving)return;
@@ -5491,13 +5699,17 @@ document.addEventListener('click',function(e){
   if(!bt)return; var a=bt.getAttribute('data-x'), v=bt.getAttribute('data-v'), f=st.kf;
   if(a==='kprev'||a==='knext'){var d=new Date(calMonth()); st.kmo=Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+(a==='kprev'?-1:1),1); st.ksel=null; st.kf=null; st.kmsg=null; kKeep();}
   else if(a==='ktoday'){st.kmo=null; st.ksel=null; kKeep();}
-  else if(a==='kday'){st.ksel=+v; st.kf=null; st.kmsg=null; kKeep(); if(e.detail===0){var sd=document.querySelector('.kd.sel'); if(sd)sd.focus({preventScroll:true});} var el=document.getElementById('kpanel'); if(el&&el.scrollIntoView&&window.innerWidth<900)el.scrollIntoView({block:'start',behavior:'smooth'});}
+  else if(a==='kday'){st.ksel=+v; st.kopen=true; st.kteam=null; st.kf=null; st.kmsg=null; kKeep(); kFocusSheet();}
+  else if(a==='kclose'){kCloseSheet();}
+  else if(a==='kteam'){st.kteam=v; st.kf=null; st.kmsg=null; kKeep(); var kb=document.querySelector('.kshb'); if(kb)kb.scrollTop=0;}
+  else if(a==='kview'){st.calView=v; st.kteam=null; kKeep();}
+  else if(a==='kstep'){var nd=st.ksel+(+v)*DAY, R=calRange(calMonth()); st.ksel=nd; st.kf=null; st.kmsg=null; if(nd<R.g0||nd>R.g1){var dd=new Date(nd); st.kmo=Date.UTC(dd.getUTCFullYear(),dd.getUTCMonth(),1);} kKeep(); var kb2=document.querySelector('.kshb'); if(kb2)kb2.scrollTop=0;}
   else if(a==='kobj'){var ob=objOn(v,st.ksel); st.kf={mode:'obj',team:v,t:st.ksel,tipo:ob&&ob.tipo?ob.tipo:'Alto',ua:ob&&ob.ua!=null?String(ob.ua):'',n:ob?ob.n:''}; st.kmsg=null; kKeep();}
   else if(a==='ktipo'&&f){f.tipo=v; kKeep();}
   else if(a==='kobjsave'){kSaveObj(false);}
   else if(a==='kobjclear'){kSaveObj(true);}
   else if(a==='kcancel'){st.kf=null; st.kmsg=null; kKeep();}
-  else if(a==='kgo'){st.cp.fecha=isoOf(st.ksel); st.cp.team=v; st.cp.ses=''; st.view='carga'; st.ctab='campo'; st.cmsg=null; render(true); window.scrollTo(0,0);}
+  else if(a==='kgo'){st.kopen=false; st.cp.fecha=isoOf(st.ksel); st.cp.team=v; st.cp.ses=''; st.view='carga'; st.ctab='campo'; st.cmsg=null; render(true); window.scrollTo(0,0);}
   else if(a==='kmatch'){st.kf={mode:'match',t:st.ksel,team:v,rival:'',hora:'',lugar:'Casa',comp:'',jor:'',campo:''}; var last=st.mt.filter(function(m){return m.team===v;}).pop(); if(last){st.kf.comp=last.comp;} st.kmsg=null; kKeep();}
   else if(a==='kmsave'&&f&&!st.ksaving){
     if(!f.rival.trim()){kMsg('err','Escribe el nombre del rival.');kKeep();return;}
@@ -5518,6 +5730,17 @@ document.addEventListener('click',function(e){
     kSaveMatch(list).then(function(){st.ksaving=false; I.msg={k:'ok',t:list.length+' '+plural(list.length,'partido guardado','partidos guardados')+'.'}; I.txt=''; kKeep();},function(er){st.ksaving=false; I.msg={k:'err',t:saveError(er,MT_TAB),p:permCode(er)}; kKeep();});
   }
 });
+/* vista previa del día: Esc la cierra y el tabulador no sale de ella */
+document.addEventListener('keydown',function(e){
+  var d=document.querySelector('.ksh'); if(!d||!st.kopen)return;
+  if(e.key==='Escape'){e.preventDefault(); kCloseSheet(); return;}
+  if(e.key!=='Tab')return;
+  var f=[].slice.call(d.querySelectorAll('button:not([disabled]),a[href],input,select,textarea,[tabindex="0"]')).filter(function(x){return x.offsetParent!==null;}); if(!f.length)return;
+  var first=f[0], last=f[f.length-1], a=document.activeElement;
+  if(!d.contains(a)){e.preventDefault(); first.focus(); return;}
+  if(e.shiftKey&&(a===first||a===d)){e.preventDefault(); last.focus();} else if(!e.shiftKey&&a===last){e.preventDefault(); first.focus();}
+});
+document.addEventListener('click',function(e){if(st.kopen&&e.target.closest&&e.target.closest('[data-act="view"],[data-act="xtab"]'))st.kopen=false;},true);
 /* la cuadrícula del mes es una sola parada de tabulador: se recorre con las flechas (±1 día, ±1 semana), Inicio y Fin */
 document.addEventListener('keydown',function(e){
   var t=e.target; if(!t.classList||!t.classList.contains('kd'))return;
