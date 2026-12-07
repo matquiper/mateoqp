@@ -719,6 +719,8 @@ body.bdrag{-webkit-user-select:none;user-select:none;cursor:grabbing}
 .tasks li:last-child{border-bottom:0}
 .tasks small{display:block;color:var(--muted);font-size:13px}
 .tasks .desc{margin:4px 0 0;font-size:14px;color:var(--ink);max-width:70ch}
+.rdur{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end;margin:6px 0 12px;padding:12px;border:1px solid var(--edge);border-radius:10px}
+.rdur .fld{width:220px;max-width:100%}
 .cb-ctl{display:grid;grid-template-columns:160px minmax(0,1fr);gap:16px;align-items:end}
 .rpe6{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
 .rpe6.all{grid-template-columns:repeat(12,minmax(0,1fr))}
@@ -1626,14 +1628,14 @@ function ingestPlan(payload){
   var col=colFinder(vals);
   var C={t:col('fecha'),team:col('equipo'),ses:col('sesion'),ord:col('orden'),bl:col('bloque'),obj:col('objetivo'),tipo:col('tipo'),ex:col('ejercicio'),desc:col('descripcion'),se:col('series'),re:col('repeticiones'),kg:col('carga'),tw:col('trabajo'),tr:col('pausa'),pct:col('intensidad'),min:col('duracion'),lg:col('largo'),an:col('ancho'),jug:col('jugadores sim'),ne:col('ne ('),dist:col('distancia'),dia:col('dia'),n:col('notas'),parte:col('parte'),rp:col('rpe por'),real:col('minutos reales'),grupo:col('grupo')};
   function g(r,k){var i=C[k];return i<0?'':r[i];}
-  st.pcol={bl:C.bl,ex:C.ex}; var reals=[];
+  st.pcol={bl:C.bl,ex:C.ex,min:C.min}; var reals=[];
   vals.slice(1).forEach(function(r,ix){
     var t=cdate(g(r,'t')); if(t==null)return;
     var o_={t:t,team:String(g(r,'team')||'').trim(),ses:String(g(r,'ses')||'').trim(),ord:num(g(r,'ord')),ix:ix,row:ix+2,bloque:String(g(r,'bl')||'').trim(),obj:String(g(r,'obj')||'').trim(),tipo:String(g(r,'tipo')||'').trim()||'Otro',ex:String(g(r,'ex')||'').trim(),desc:String(g(r,'desc')||'').trim(),
       se:num(g(r,'se')),re:num(g(r,'re')),kg:num(g(r,'kg')),tw:num(g(r,'tw')),tr:num(g(r,'tr')),pct:num(g(r,'pct')),min:num(g(r,'min')),lg:num(g(r,'lg')),an:num(g(r,'an')),jug:num(g(r,'jug')),ne:num(g(r,'ne')),dist:num(g(r,'dist')),dia:String(g(r,'dia')||'').trim(),n:String(g(r,'n')||'').trim(),
       parte:String(g(r,'parte')||'').trim(),rp:String(g(r,'rp')||'').trim(),real:num(g(r,'real')),grupo:String(g(r,'grupo')||'').trim()};
     /* fila «Duración real» al final de cada sesión: no es una tarea, es lo que duró de verdad */
-    if(norm(o_.parte)==='duracion real'){if(o_.min!=null&&o_.min>0)reals.push({t:t,team:o_.team,real:o_.min});return;}
+    if(norm(o_.parte)==='duracion real'){reals.push({t:t,team:o_.team,ses:o_.ses,real:o_.min,row:o_.row});return;}
     out.push(o_);
   });
   st.plan=out; st.planReal=reals; applyRealDur();
@@ -2946,6 +2948,34 @@ function planBlocks(rows){
 /* RPE al acabar un circuito registrado por series: tarjeta propia justo después del circuito; se guarda con el bloque «<circuito> · final» */
 function cfBlock(b){return {key:b.key+'__cf',name:b.name+' · final',base:b.name,obj:b.obj,tipos:b.tipos,rows:[],calc:[],dur0:totMin(b),part:b.part,byS:false,final:true,cfin:true,n0:1};}
 /* el RPE final de la sesión es un «bloque» más al final de la lista, con su propia duración */
+/* «Duración real de la sesión»: se escribe en la fila «Duración real» de microciclos (o se crea) y los jugadores la ven en su RPE final */
+function rdurRows(){var t=cdate(st.cp.fecha), ts=cpTeams().map(norm);return (st.planReal||[]).filter(function(r){return r.t===t&&ts.indexOf(norm(r.team))>=0&&(!r.ses||!st.cp.ses||r.ses===st.cp.ses);});}
+function rdKey(){return st.cp.fecha+'|'+st.cp.team+'|'+st.cp.ses;}
+function rdurHtml(){
+  var t=cdate(st.cp.fecha), cur=realDurOf(t,st.cp.team), m=st.rdmsg&&st.rdmsg.key===rdKey()?st.rdmsg:null;
+  var pl=(st._bobj||[]).filter(function(x){return !x.final;}).reduce(function(s,x){return s+(totMin(x)||0);},0);
+  return '<div class="rdur"><div class="fld"><label for="rdur-v">Duración real de la sesión (min)</label><input id="rdur-v" type="number" inputmode="numeric" min="10" max="300" step="1" value="'+(cur!=null?esc(String(cur)):'')+'" placeholder="'+(pl>0?esc(f1(pl)):'min')+'"></div>'+
+    '<button type="button" class="btn primary" data-act="rdursave"'+(st.saving?' disabled':'')+'>Guardar duración real</button>'+
+    cmHtml(m)+'<p class="mut" style="flex-basis:100%;margin:0;font-size:13px">'+(cur!=null?'Guardada: <b>'+esc(String(cur))+' min</b>. ':'Planificado: '+esc(f1(pl))+' min. ')+'Se guarda en microciclos y es la duración que verán los jugadores al rellenar el RPE (pueden cambiarla).</p></div>';
+}
+function rdurSave(){
+  var inp=document.getElementById('rdur-v'); if(!inp||st.saving)return;
+  var v=Math.round(Number(String(inp.value).replace(',','.')));
+  function done(){var y=window.scrollY;render(true);window.scrollTo(0,y);}
+  if(!(v>=10&&v<=300)){st.rdmsg={k:'err',t:'Escribe los minutos (entre 10 y 300).',key:rdKey()};done();return;}
+  if(!mcp){st.rdmsg={k:'err',t:'Abre la app con conexión para guardar en microciclos.',key:rdKey()};done();return;}
+  var pc=st.pcol||{}, have=rdurRows(), ups=[], add=[];
+  cpTeams().forEach(function(team){
+    var rs=have.filter(function(r){return norm(r.team)===norm(team);});
+    if(rs.length&&pc.min>=0)rs.forEach(function(r){ups.push('PLAN!'+colL(pc.min)+r.row);});
+    else add.push([dmy(st.cp.fecha),team,st.cp.ses||'',99,'DURACIÓN REAL DE LA SESIÓN','','Otro','','','','','','','','',v,'','','','','','','','Duración real']);
+  });
+  st.saving=true; var rk=rdKey(); st.rdmsg={k:'',t:'Guardando…',key:rk}; done();
+  var p=ups.reduce(function(p,r){return p.then(function(){return mcp.callTool(SERVER,'update_values',{spreadsheetId:SHEET_ID,range:r,values:[[v]]});});},Promise.resolve());
+  if(add.length)p=p.then(function(){return ensureHeaders('PLAN');}).then(function(){return appendTo('PLAN!A1',add);});
+  p.then(function(){st.rdmsg={k:'ok',t:'Duración real guardada: '+v+' min.',key:rk};return loadPlan(true);},function(e){st.rdmsg={k:'err',t:saveError(e,'PLAN'),key:rk};})
+   .then(function(){st.saving=false;done();});
+}
 function finalBlock(blocks){return {key:'__final',name:'Sesión completa',obj:'',tipos:['Otro'],rows:[],calc:[],dur0:blocks.reduce(function(s,b){return s+(totMin(b)||0);},0),part:'',byS:false,final:true,n0:1};}
 function cbk0(b){return st.cp.fecha+'|'+st.cp.team+'|'+st.cp.ses+'|'+b.key;}
 function blockSaved(b){
@@ -3147,6 +3177,7 @@ function blockCard(b,bi){
   if(b.cfin){
     h+='<p class="mut" style="margin:6px 0 10px;font-size:13px;max-width:70ch">RPE de cada jugador para el circuito entero, al terminar la última serie. Se guarda aparte: no se suma al RPE de las series (que ya dan la carga), sirve para compararlas, y solo cuenta como carga si el jugador no tiene RPE por serie en este circuito.</p>';
   } else if(b.final){
+    h+=rdurHtml();
     h+='<p class="mut" style="margin:6px 0 10px;font-size:13px;max-width:70ch">Valoración global que da cada jugador al acabar, mejor unos 30 minutos después. Se guarda aparte: no se suma al RPE de las series, sirve para compararlas, y solo cuenta como carga del día si ese día el jugador no tiene RPE por serie ni por bloque.</p>';
   } else {
     h+='<ul class="tasks">'+b.rows.map(function(r,i){var c=b.calc[i], ln=lineOf(Object.assign({},c,{tipo:r.tipo})); return '<li><b>'+esc(r.ex||r.tipo)+'</b> '+campoSspHtml(r,bi,i)+(ln?'<small>'+esc(ln)+'</small>':'')+(r.desc?'<p class="desc">'+linkify(r.desc)+'</p>':'')+'</li>';}).join('')+'</ul>';
@@ -3297,13 +3328,14 @@ function acSlot(){
   return acCard().replace(/<\/article>\s*$/,'<button type="button" class="linkbtn" data-act="achide">Quitar este bloque de la sesión</button></article>');
 }
 document.addEventListener('click',function(e){
-  var b=e.target.closest&&e.target.closest('[data-act="bdel"],[data-act="bdelgo"],[data-act="bdelno"],[data-act="achide"],[data-act="acshow"],[data-act="fses"],[data-act="bshow"],[data-act="bren"],[data-act="brengo"],[data-act="brenno"]'); if(!b)return;
+  var b=e.target.closest&&e.target.closest('[data-act="bdel"],[data-act="bdelgo"],[data-act="bdelno"],[data-act="achide"],[data-act="acshow"],[data-act="fses"],[data-act="bshow"],[data-act="bren"],[data-act="brengo"],[data-act="brenno"],[data-act="rdursave"]'); if(!b)return;
   e.stopImmediatePropagation(); var a=b.getAttribute('data-act'), v=b.getAttribute('data-v'), y=window.scrollY;
   if(a==='fses'){st.f.ses=v;st.f.sesNew=!v;st.f.after='';render(true);window.scrollTo(0,y);return;}
   if(a==='bshow'){bHideSet(v,false);render(true);window.scrollTo(0,y);return;}
   if(a==='bren'){var br=st._bobj[+v]; st.bren=br&&st.bren!==cbk0(br)?cbk0(br):null; st.bdel=null; render(true); window.scrollTo(0,y); var fi=document.getElementById('bren-n'); if(fi){fi.focus({preventScroll:true}); fi.select();} return;}
   if(a==='brenno'){st.bren=null;render(true);window.scrollTo(0,y);return;}
   if(a==='brengo'){brenGo(+v);return;}
+  if(a==='rdursave'){rdurSave();return;}
   if(a==='bdel'){var bb=st._bobj[+v]; st.bdel=bb?cbk0(bb):null; st.bren=null;}
   else if(a==='bdelno')st.bdel=null;
   else if(a==='bdelgo'){bdelGo(+v);return;}
