@@ -1,5 +1,5 @@
 /* Mateo QP · funciona sin conexión. La app se guarda en el iPad; los datos nunca pasan por esta caché. */
-var V = 'mqp-v16';
+var V = 'mqp-v17';
 var SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192-v2.png', './icons/icon-512-v2.png', './icons/maskable-512-v2.png', './icons/apple-touch-icon-v2.png'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(V).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); })); });
 self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (k) { return Promise.all(k.filter(function (x) { return x !== V; }).map(function (x) { return caches.delete(x); })); }).then(function () { return self.clients.claim(); })); });
@@ -41,12 +41,23 @@ function hayPartidoHoy(tabs) {
     return t === hoy && est.indexOf('susp') < 0 && est.indexOf('aplaz') < 0;
   });
 }
+/* horario de hoy que la app guarda al sincronizar: [{t:'w'|'r', m: minuto del día, p: 1 si es partido}] */
+function slotHoy(m) {
+  var hz = m && m.aviso && m.aviso.hz; if (!hz || !hz.dias) return null;
+  var d = new Date(), hoy = Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(1899, 11, 30)) / 864e5), S = hz.dias[hoy - hz.d0];
+  if (!S || !S.length) return null;
+  var now = d.getHours() * 60 + d.getMinutes() + 5, best = null;
+  S.forEach(function (x) { if (x.m <= now && (!best || x.m > best.m)) best = x; });
+  return best;
+}
 self.addEventListener('push', function (e) {
   e.waitUntil(Promise.all([leerMeta(), leerKv('tabs')]).then(function (x) {
     var m = x[0], par = hayPartidoHoy(x[1]);
     /* el del wellness sale por la mañana a su hora; el del RPE, al acabar el entreno o el partido (cada día a una hora) */
     var d = new Date(), h = d.getHours() + d.getMinutes() / 60, hw = (m.aviso && m.aviso.hora != null) ? +m.aviso.hora : 9;
-    var rpe = h >= hw + 2.5 || h < hw - 4;
+    var rpe = h >= hw + 2.5 || h < hw - 4, sl = slotHoy(m);
+    /* con el horario (pestaña HORARIO AVISOS): el aviso es el último que tocaba antes de ahora */
+    if (sl) { rpe = sl.t === 'r'; if (rpe && sl.p != null) par = !!sl.p; }
     var tit = !rpe ? 'Mateo QP · Wellness' : par ? 'Mateo QP · RPE del partido' : 'Mateo QP · RPE final';
     var txt = !rpe ? 'Toca para responder el wellness de hoy. Tarda 10 segundos.' : par ? '¿Cómo de duro ha sido el partido? Pon tu RPE y los minutos que has jugado.' : '¿Cómo de dura ha sido la sesión de hoy? Toca y responde tu RPE final.';
     return self.registration.showNotification(tit,
