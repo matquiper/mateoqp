@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Diario de tareas · Mateo QP</title>
+<meta name="theme-color" content="#0B0B0C">
+<meta name="robots" content="noindex">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira:ital,wght@0,500;0,600;0,700;0,800;1,700;1,800&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<a class="skip" href="#main">Saltar al contenido</a>
+<header class="bar">
+  <div class="in">
+    <a class="brand" href="#"><img src="icons/icon-192.png" alt=""><b>Mateo QP</b><span>Tareas</span></a>
+    <nav class="nav" aria-label="Secciones">
+      <a href="#" data-nav="">Biblioteca</a>
+      <a href="#nueva" data-nav="nueva">Nueva tarea</a>
+      <a href="#ajustes" data-nav="ajustes">Ajustes</a>
+      <a href="../" class="ext">App</a>
+      <a href="../readapta/" class="ext">Readaptación</a>
+    </nav>
+  </div>
+</header>
+<div id="aviso" class="aviso" role="status" aria-live="polite"></div>
+<main id="main" tabindex="-1"></main>
+<script src="js/campo.js"></script>
+<script src="js/api.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
