@@ -1,5 +1,5 @@
 /* Mateo QP · funciona sin conexión. La app se guarda en el iPad; los datos nunca pasan por esta caché. */
-var V = 'mqp-v19';
+var V = 'mqp-v20';
 var SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192-v2.png', './icons/icon-512-v2.png', './icons/maskable-512-v2.png', './icons/apple-touch-icon-v2.png'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(V).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); })); });
 self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (k) { return Promise.all(k.filter(function (x) { return x !== V; }).map(function (x) { return caches.delete(x); })); }).then(function () { return self.clients.claim(); })); });
@@ -51,20 +51,26 @@ function slotHoy(m) {
   S.forEach(function (x) { if (x.m <= now && (!best || x.m > best.m)) best = x; });
   return best;
 }
+/* el móvil da muy poco tiempo para enseñar el aviso (y el iPhone no muestra nada si no sale): la base de datos tiene 1,5 s; si tarda o falla, sale igual */
+function aTiempo(p, ms, def) { return Promise.race([p, new Promise(function (r) { setTimeout(function () { r(def); }, ms); })]).catch(function () { return def; }); }
+function mostrarAviso(rpe, par) {
+  var tit = !rpe ? 'Mateo QP · Wellness' : par ? 'Mateo QP · RPE del partido' : 'Mateo QP · RPE final';
+  var txt = !rpe ? 'Toca para responder el wellness de hoy. Tarda 10 segundos.' : par ? '¿Cómo de duro ha sido el partido? Pon tu RPE y los minutos que has jugado.' : '¿Cómo de dura ha sido la sesión de hoy? Toca y responde tu RPE final.';
+  var op = { body: txt, icon: './icons/icon-192-v2.png', badge: './icons/icon-192-v2.png', tag: rpe ? 'rpe' : 'wellness', renotify: true, data: { go: rpe ? 'rpe' : 'wellness' } };
+  return self.registration.showNotification(tit, op).catch(function () { return self.registration.showNotification(tit, { body: txt, data: op.data }); });
+}
 self.addEventListener('push', function (e) {
-  e.waitUntil(Promise.all([leerMeta(), leerKv('tabs')]).then(function (x) {
-    var m = x[0], par = hayPartidoHoy(x[1]);
+  e.waitUntil(Promise.all([aTiempo(leerMeta(), 1500, {}), aTiempo(leerKv('tabs'), 1500, {})]).then(function (x) {
+    var m = x[0] || {}, par = false, rpe, sl = null;
+    try { par = hayPartidoHoy(x[1]); } catch (e1) {}
     /* el del wellness sale por la mañana a su hora; el del RPE, al acabar el entreno o el partido (cada día a una hora) */
     var d = new Date(), h = d.getHours() + d.getMinutes() / 60, hw = (m.aviso && m.aviso.hora != null) ? +m.aviso.hora : 9;
-    var rpe = h >= hw + 2.5 || h < hw - 4, sl = slotHoy(m);
+    rpe = h >= hw + 2.5 || h < hw - 4;
     /* con el horario (pestaña HORARIO AVISOS): el aviso es el último que tocaba antes de ahora */
-    if (sl) { rpe = sl.t === 'r'; if (rpe && sl.p != null) par = !!sl.p; }
-    var tit = !rpe ? 'Mateo QP · Wellness' : par ? 'Mateo QP · RPE del partido' : 'Mateo QP · RPE final';
-    var txt = !rpe ? 'Toca para responder el wellness de hoy. Tarda 10 segundos.' : par ? '¿Cómo de duro ha sido el partido? Pon tu RPE y los minutos que has jugado.' : '¿Cómo de dura ha sido la sesión de hoy? Toca y responde tu RPE final.';
-    return self.registration.showNotification(tit,
-      { body: txt,
-        icon: './icons/icon-192-v2.png', badge: './icons/icon-192-v2.png', tag: rpe ? 'rpe' : 'wellness', renotify: true, data: { go: rpe ? 'rpe' : 'wellness' } });
-  }));
+    try { sl = slotHoy(m); } catch (e2) {}
+    if (sl) { rpe = sl.t === 'r'; if (rpe && sl.p != null) par = par || !!sl.p; }
+    return mostrarAviso(rpe, par);
+  }).catch(function () { return mostrarAviso(true, false); }));
 });
 /* al tocar el aviso: la app se abre (o se pone delante) en «Hoy», justo en la tarjeta del wellness o del RPE */
 self.addEventListener('notificationclick', function (e) {
