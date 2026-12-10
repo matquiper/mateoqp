@@ -6972,7 +6972,7 @@ function iptView(){
   var nx=R.filter(function(r){return r.x.trim();}),ns=nx.filter(function(r){return r.reg!=='No';}).reduce(function(s,r){return s+(Math.round(ipFirstNum(r.se)||0));},0);
   h+='<p class="iptsum">'+nx.length+' ejercicios · '+G.length+' bloques · '+ns+' series que apunta en la app</p>';
   h+='<div class="actions" style="flex-wrap:wrap"><button class="btn primary" data-ipt="save"'+(E.saving||!E.name.trim()||!nx.length?' disabled':'')+'>'+(E.saving?'Guardando…':E.conf?'Sí, sustituir «'+esc(E.conf)+'»':'Guardar en la hoja')+'</button>'+
-    '<button class="btn" data-ipt="pdf"'+(E.pdf||!nx.length?' disabled':'')+'>'+(E.pdf?'Preparando el PDF…':'PDF para el jugador')+'</button><button class="btn" data-ipt="clear">Empezar de cero</button></div>'+
+    '<button class="btn" data-ipt="pdf"'+(E.pdf||!nx.length?' disabled':'')+'>'+(E.pdf?'Preparando el PDF…':iptDesk()?'Descargar PDF para el jugador':'PDF para el jugador')+'</button><button class="btn" data-ipt="clear">Empezar de cero</button></div>'+
     (E.msg?'<div class="toast '+E.msg.k+'" role="status">'+esc(E.msg.t)+'</div>':'');
   return h+'<p class="mut note">Guardar escribe la sesión en la pestaña PROGRAMAS (si ya hay una con ese nombre, se sustituye) y, si eliges jugador, la añade a su «Programa activo». Para borrar sesiones, edita la hoja.</p></section>';
 }
@@ -7022,6 +7022,9 @@ function iptSave(){
     function(er){E.msg={k:'err',t:(er&&er.message)||'No se pudo guardar.'};}).then(function(){E.saving=false;iptRe();});
 }
 /* ---------- PDF para el jugador (jsPDF, se carga solo al pulsar el botón) ---------- */
+/* portátil u ordenador (ratón, sin pantalla táctil): el PDF se descarga; en el iPad o el móvil se abre la hoja de compartir */
+function iptDesk(){try{return window.matchMedia('(hover: hover) and (pointer: fine)').matches&&!(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));}catch(e){return false;}}
+function iptDownload(blob,fn){var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;a.rel='noopener';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},4000);return Promise.resolve();}
 function iptScript(src){return new Promise(function(res,rej){var s=document.createElement('script');s.src=src;s.onload=res;s.onerror=function(){rej(new Error('Sin conexión: hace falta internet la primera vez que se saca un PDF.'));};document.head.appendChild(s);});}
 function iptLoadPdf(){if(window.jspdf&&window.jspdf.jsPDF&&window.jspdf.jsPDF.API.autoTable)return Promise.resolve();
   return (window.jspdf?Promise.resolve():iptScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')).then(function(){return iptScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js');});}
@@ -7082,8 +7085,8 @@ function iptPdf(){
     var n=doc.getNumberOfPages(),hoy=new Date(),hs=('0'+hoy.getDate()).slice(-2)+'/'+('0'+(hoy.getMonth()+1)).slice(-2)+'/'+hoy.getFullYear();
     for(var p=1;p<=n;p++){doc.setPage(p);doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor.apply(doc,MUT);doc.text(T('Borrador de Mateo QP'+(jug?' para '+jug:'')+' · hecho el '+hs),M,292);doc.text('Página '+p+' de '+n,W-M,292,{align:'right'});}
     var fn=('Sesion - '+(jug?jug+' - ':'')+ses).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w\- ]+/g,' ').replace(/\s+/g,' ').trim()+'.pdf';
-    var blob=doc.output('blob'),sv=(window.QPDB&&QPDB.downloads)?QPDB.downloads.save({filename:fn,data:blob}):Promise.reject(new Error('Sin descargas'));
-    return sv.then(function(){E.msg={k:'ok',t:'PDF listo: «'+fn+'». Mándaselo al jugador (WhatsApp, correo…).'};},function(er){if(er&&er.code==='declined'){E.msg=null;return;}throw er;});
+    var blob=doc.output('blob'),dl=iptDesk(),sv=dl?iptDownload(blob,fn):(window.QPDB&&QPDB.downloads)?QPDB.downloads.save({filename:fn,data:blob}):iptDownload(blob,fn);
+    return sv.then(function(){E.msg={k:'ok',t:dl?'PDF descargado: «'+fn+'» (en tu carpeta de Descargas). Ya puedes mandárselo al jugador.':'PDF listo: «'+fn+'». Mándaselo al jugador (WhatsApp, correo…).'};},function(er){if(er&&er.code==='declined'){E.msg=null;return;}throw er;});
   }).catch(function(er){E.msg={k:'err',t:(er&&er.message)||'No se pudo hacer el PDF.'};}).then(function(){E.pdf=false;iptRe();});
 }
 
