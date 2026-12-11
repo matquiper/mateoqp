@@ -85,7 +85,7 @@ function pintaSug(q) {
 /* ================= ESTRUCTURA ================= */
 function vEstructura(id, tab) {
   var s = struct(id); if (!s) return '<div class="empty">No encuentro esa estructura. <a href="#/">Volver</a></div>';
-  var lleno = s.estado === 'completo', T = lleno ? [['lesion', 'La lesión'], ['clasificacion', 'Clasificación y tiempos'], ['fases', 'Fases y criterios'], ['ejercicios', 'Ejercicios'], ['coadyuvantes', 'Coadyuvantes'], ['evidencia', 'Evidencia'], ['apuntes', 'Mis apuntes']] : [['apuntes', 'Mis apuntes'], ['general', 'Lesión muscular (general)']];
+  var lleno = s.estado === 'completo', T = lleno ? [['lesion', 'La lesión'], ['clasificacion', 'Clasificación y tiempos'], ['fases', 'Fases y criterios'], ['ejercicios', 'Ejercicios'], ['coadyuvantes', 'Coadyuvantes'], ['evidencia', 'Evidencia'], ['apuntes', 'Mis apuntes']] : (s.ficha ? [['ficha', 'Lo básico']] : []).concat([['apuntes', 'Mis apuntes'], ['general', 'Lesión muscular (general)']]);
   if (!T.some(function (t) { return t[0] === tab; })) tab = T[0][0];
   var act = activas().filter(function (i) { return i.estructura === id; });
   var h = '<div class="crumbs"><a href="#/">Cuerpo</a> › ' + esc(s.nombre) + '</div><div class="title"><div><h1>' + esc(s.nombre) + '</h1><p class="lead">' + esc(s.resumen || 'Sin apuntes todavía. Escribe aquí lo que sepas y pásame la información para completarla.') + (act.length ? ' <b>' + act.length + ' en readaptación.</b>' : '') + '</p></div>' +
@@ -98,6 +98,7 @@ function vEstructura(id, tab) {
   else if (tab === 'coadyuvantes') h += tCoad(s);
   else if (tab === 'evidencia') h += tEvidencia(s);
   else if (tab === 'general') h += tGeneral();
+  else if (tab === 'ficha') h += '<p class="small mut">Todavía sin fases ni plan: los apuntes del curso no traen un protocolo de readaptación con dosis para esta estructura.</p><div class="grid g2">' + s.ficha.map(tBloque).join('') + '</div>';
   else h += tApuntes(s);
   return h;
 }
