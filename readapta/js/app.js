@@ -41,6 +41,7 @@ function route() {
   else if (v === 'ver') html = vVerJugador(parts[1]);
   else if (v === 'ejercicios') html = vEjercicios();
   else if (v === 'datos') html = vDatos();
+  else if (v === 'carga') html = vCarga();
   else if (/^(ajustes|enviar|biblioteca|bandeja)$/.test(v)) html = raView(v);
   else html = vInicio();
   $main.innerHTML = html;
@@ -143,6 +144,30 @@ function tBloque(b) {
 function tVuelta() {
   if (!KB.vuelta) return '';
   return '<h2 style="margin-top:28px">Vuelta al deporte</h2><p class="small mut">Común a todas las lesiones; los criterios comunes ya están sumados a la fase 4.</p><div class="grid g2">' + KB.vuelta.map(tBloque).join('') + '</div>';
+}
+/* ================= CARGA Y TESTS (tema 1) ================= */
+function vCarga() {
+  if (!KB.carga) return '<div class="empty">Sin contenido.</div>';
+  function inp(n, l, u) { return '<div class="fld"><label for="c-' + n + '">' + l + (u ? ' (' + u + ')' : '') + '</label><input id="c-' + n + '" name="' + n + '" type="number" step="any" inputmode="decimal"></div>'; }
+  function calc(id, tit, campos, nota) { return '<section class="panel" data-calc="' + id + '"><h2>' + tit + '</h2><div class="grid g2">' + campos + '</div><p class="calcout" aria-live="polite"><b>—</b></p>' + (nota ? '<p class="small mut">' + nota + '</p>' : '') + '</section>'; }
+  return '<div class="title"><div><h1>Carga y tests</h1><p class="lead">Evaluación funcional, gestión de la carga y tiempos de recuperación. Común a todas las lesiones.</p></div></div>' +
+    '<h2>Calculadoras</h2><div class="grid g2">' +
+    calc('lsi', 'LSI', inp('af', 'Pierna lesionada') + inp('sa', 'Pierna sana'), 'Habitual ≥85 % (≥90 % tras LCA). Compara también con su valor de pretemporada.') +
+    calc('ybal', 'Y-Balance', inp('ll', 'Longitud de la pierna', 'cm') + inp('a', 'Anterior', 'cm') + inp('pm', 'Posteromedial', 'cm') + inp('pl', 'Posterolateral', 'cm') + inp('a2', 'Anterior de la otra pierna', 'cm'), 'Alerta: CS <89 % o diferencia >4 cm (orientativo).') +
+    calc('semana', 'Carga semanal', inp('ant', 'Semana anterior', 'UA') + inp('act', 'Esta semana', 'UA'), 'UA = RPE de la sesión × minutos. Objetivo: subir <10 % por semana.') +
+    calc('acwr', 'Ratio agudo:crónico', inp('ag', 'Carga de los últimos 7 días', 'UA') + inp('cr', 'Carga de los últimos 28 días', 'UA'), '0,8-1,3 óptimo; ≥1,5 pico. Úsalo como alarma, no como objetivo.') +
+    calc('rm', '1RM estimado (Brzycki)', inp('kg', 'Carga', 'kg') + inp('rep', 'Repeticiones hasta el fallo técnico'), '1RM = carga / (1,0278 − 0,0278 × repeticiones).') +
+    '</div><div class="grid g2" style="margin-top:16px">' + KB.carga.map(tBloque).join('') + '</div>';
+}
+function calcCarga(box) {
+  var v = {}; box.querySelectorAll('input').forEach(function (i) { v[i.name] = i.value === '' ? null : parseFloat(i.value); });
+  var k = box.getAttribute('data-calc'), r = '—', f = function (x, d) { return (Math.round(x * Math.pow(10, d || 0)) / Math.pow(10, d || 0)).toLocaleString('es-ES'); };
+  if (k === 'lsi' && v.af != null && v.sa) { var l = v.af / v.sa * 100; r = 'LSI ' + f(l, 1) + ' %' + (l < 85 ? ' · por debajo del 85 %' : ''); }
+  if (k === 'ybal' && v.ll && v.a != null && v.pm != null && v.pl != null) { var cs = (v.a + v.pm + v.pl) / (3 * v.ll) * 100; r = 'CS ' + f(cs, 1) + ' %' + (cs < 89 ? ' · alerta' : '') + (v.a2 != null ? ' · diferencia anterior ' + f(Math.abs(v.a - v.a2), 1) + ' cm' + (Math.abs(v.a - v.a2) > 4 ? ' · alerta' : '') : ''); }
+  if (k === 'semana' && v.ant && v.act != null) { var c = (v.act - v.ant) / v.ant * 100; r = (c >= 0 ? '+' : '') + f(c, 1) + ' %' + (c >= 10 ? ' · sube 10 % o más' : ''); }
+  if (k === 'acwr' && v.ag != null && v.cr) { var w = v.ag / (v.cr / 4); r = 'ACWR ' + f(w, 2) + (w >= 1.5 ? ' · pico de carga' : w < 0.8 ? ' · carga baja' : w > 1.3 ? ' · por encima de 1,3' : ' · zona 0,8-1,3'); }
+  if (k === 'rm' && v.kg && v.rep) { var d = 1.0278 - 0.0278 * v.rep; r = d > 0 ? '1RM ≈ ' + f(v.kg / d, 1) + ' kg' : '—'; }
+  box.querySelector('.calcout').innerHTML = '<b>' + esc(r) + '</b>';
 }
 function exCard(e, extra) {
   var fs = e.f.map(function (n) { return '<span class="pill">F' + n + '</span>'; }).join('');
@@ -393,6 +418,7 @@ function lesionActual() { var m = location.hash.match(/#\/programa\/([^/?]+)/); 
 document.addEventListener('input', function (e) {
   var t = e.target, a = t.getAttribute('data-act');
   if (a === 'buscar') return pintaSug(t.value);
+  var cb = t.closest && t.closest('[data-calc]'); if (cb) return calcCarga(cb);
   var exf = t.getAttribute('data-exf'); if (exf && exf === 'exQ') { UI.exQ = t.value; var pos = t.selectionStart; rerender(); var q = document.getElementById('fq'); if (q) { q.focus(); q.setSelectionRange(pos, pos); } return; }
 });
 document.addEventListener('change', function (e) {
