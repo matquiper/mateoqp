@@ -8,7 +8,8 @@ var ZMAP = {
 /* lo que el dibujo original no trae: tobillos y pies (delante) y tendón de Aquiles (detrás) */
 var ZEXTRA = {
   ant: [['tobillo', '21 196.5 27.6 196.5 27.8 203 20.6 203'], ['tobillo', '72.6 196.5 79.2 196.5 79.6 203 72.4 203'],
-        ['pie', '20.4 204.5 27.9 204.5 30 212.5 17.6 212.5'], ['pie', '72.3 204.5 79.8 204.5 82.6 212.5 70.2 212.5']],
+        ['pie', '20.4 204.5 27.9 204.5 30 212.5 17.6 212.5'], ['pie', '72.3 204.5 79.8 204.5 82.6 212.5 70.2 212.5'],
+        ['tendon-rotuliano', '31 157.5 34 157.5 33.6 162.5 31.4 162.5'], ['tendon-rotuliano', '66 157.8 69 157.8 68.6 162.5 66.4 162.5']],
   post: [['aquiles', '28.6 221.5 32.6 221.5 32.2 233 29.2 233'], ['aquiles', '67.4 221.5 71.4 221.5 70.8 233 67.8 233']]
 };
 var NOMBRES_MUSC = { CHEST: 'Pectoral', OBLIQUES: 'Oblicuos', ABS: 'Abdomen', BICEPS: 'Bíceps braquial', TRICEPS: 'Tríceps', NECK: 'Cuello', HEAD: 'Cabeza', FOREARM: 'Antebrazo', TRAPEZIUS: 'Trapecio', UPPER_BACK: 'Dorsal y romboides', CALVES: 'Pierna' };

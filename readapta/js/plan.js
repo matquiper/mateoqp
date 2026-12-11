@@ -33,7 +33,7 @@ function generar(inj) {
   FS.forEach(function (f) {
     (tpl[f.n] || []).forEach(function (t) {
       var key = 'F' + f.n + '-' + t.k;
-      sesiones[key] = { fase: f.n, k: t.k, n: t.n, items: t.ej.map(function (id) { return itemDe(id, f.n, inj); }).filter(Boolean) };
+      sesiones[key] = { fase: f.n, k: t.k, n: t.n, items: t.ej.map(function (id) { var e = ex(id); return (e && e.cambia && e.cambia[inj.musculo]) || id; }).filter(function (id, i, a) { return a.indexOf(id) === i; }).map(function (id) { return itemDe(id, f.n, inj); }).filter(Boolean) };
     });
   });
   return { generado: todayISO(), inicio: addDays(inj.fecha, 1), base: b, factores: F, total: total, fases: fases, sesiones: sesiones, override: {} };
@@ -50,6 +50,8 @@ function itemDe(id, fase, inj) {
   if (inj.mecanismo === 'estiramiento' && fase <= 2 && /^(sl-rdl|asym-hinge|sliding-curl|lunge-rot)$/.test(id)) nota.push('Lesión por estiramiento: sin llegar al final del rango elongado hasta recuperar fuerza');
   if (inj.mecanismo === 'sprint' && id === 'sprint') nota.push('Se lesionó en sprint: acabar con sprint real al 100 %');
   if (inj.localizacion === 'intratendinosa' && e.b === 'vel') nota.push('Intratendinosa: subir la velocidad con más margen');
+  if (e.si && e.si[inj.musculo]) nota.push(e.si[inj.musculo]);
+  if (e.si && e.si[inj.localizacion]) nota.push(e.si[inj.localizacion]);
   if (inj.previa && id === 'nordic' && fase === 4) nota.push('Lesión previa: mantener el Nordic 1-2 veces por semana tras el alta');
   if (nota.length) it.x = (it.x ? it.x + '. ' : '') + nota.join('. ');
   return it;
