@@ -144,7 +144,7 @@ function tBloque(b) {
 }
 function tVuelta() {
   if (!KB.vuelta) return '';
-  return '<h2 style="margin-top:28px">Vuelta al deporte</h2><p class="small mut">Común a todas las lesiones; los criterios comunes ya están sumados a la fase 4.</p><div class="grid g2">' + KB.vuelta.map(tBloque).join('') + '</div>';
+  return '<h2 style="margin-top:28px">Vuelta al deporte</h2><p class="small mut">Común a todas las lesiones; los criterios comunes ya están sumados a la fase 4.</p><div class="grid g2">' + KB.vuelta.map(tBloque).join('') + '</div>' + (KB.psico ? '<h2 style="margin-top:28px">Aspectos psicológicos</h2><div class="grid g2">' + KB.psico.map(tBloque).join('') + '</div>' : '');
 }
 /* ================= CARGA Y TESTS (tema 1) ================= */
 function vCarga() {
