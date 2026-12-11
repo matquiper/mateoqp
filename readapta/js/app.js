@@ -130,7 +130,19 @@ function tFases(s) {
       '<div><p class="lbl">Objetivos</p><ul class="clean">' + f.objetivos.map(function (o) { return '<li>' + esc(o) + '</li>'; }).join('') + '</ul></div>' +
       '<div><p class="lbl">Contenidos</p><ul class="clean">' + f.contenidos.map(function (o) { return '<li>' + esc(o) + '</li>'; }).join('') + '</ul></div>' +
       '<div><p class="lbl">Criterios para avanzar · dolor ' + esc(f.nrs) + '</p><ul class="clean">' + criteriosDe(s.id, f.n).map(function (c) { return '<li>' + esc(c.t) + (c.fuente ? ' <span class="mut small">(' + c.fuente + ')</span>' : '') + '</li>'; }).join('') + '</ul></div></div></section>';
-  }).join('') + '<p class="small mut" style="margin-top:12px">La progresión se basa en criterios funcionales, no en días del calendario.</p>';
+  }).join('') + '<p class="small mut" style="margin-top:12px">La progresión se basa en criterios funcionales, no en días del calendario.</p>' + tVuelta();
+}
+/* panel transversal de vuelta al deporte (KB.vuelta, kb-rtp.js) */
+function tBloque(b) {
+  return '<section class="panel"' + (b.ancho ? ' style="grid-column:1/-1"' : '') + '><h2>' + esc(b.titulo) + '</h2>' +
+    (b.cab ? '<div class="scroll"><table><thead><tr>' + b.cab.map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') + '</tr></thead><tbody>' + b.filas.map(function (r) { return '<tr>' + r.map(function (c, i) { return '<td>' + (i ? esc(c) : '<b>' + esc(c) + '</b>') + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>' : '') +
+    (b.kv ? '<dl class="kv">' + b.kv.map(function (a) { return '<dt>' + esc(a[0]) + '</dt><dd>' + esc(a[1]) + '</dd>'; }).join('') + '</dl>' : '') +
+    (b.li ? '<ul class="clean">' + b.li.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '') +
+    (b.nota ? '<p class="small mut">' + esc(b.nota) + '</p>' : '') + '</section>';
+}
+function tVuelta() {
+  if (!KB.vuelta) return '';
+  return '<h2 style="margin-top:28px">Vuelta al deporte</h2><p class="small mut">Común a todas las lesiones; los criterios comunes ya están sumados a la fase 4.</p><div class="grid g2">' + KB.vuelta.map(tBloque).join('') + '</div>';
 }
 function exCard(e, extra) {
   var fs = e.f.map(function (n) { return '<span class="pill">F' + n + '</span>'; }).join('');

@@ -45,7 +45,7 @@ function searchStructs(q) {
 /* ---- lo que cambia según la estructura: la rodilla trae sus propias fases, criterios, tests, coadyuvantes, cicatrización y cirugías ---- */
 function SX(sid) { return struct(sid) || {}; }
 function fasesDe(sid) { return SX(sid).fases || KB.fases; }
-function criteriosDe(sid, n) { return (SX(sid).criterios || KB.criterios)[n] || []; }
+function criteriosDe(sid, n) { var c = (SX(sid).criterios || KB.criterios)[n] || []; return n === 4 && KB.criteriosVuelta ? c.concat(KB.criteriosVuelta.filter(function (x) { return !x.e || x.e.indexOf(sid) >= 0; })) : c; }
 function testsDe(sid) { return KB.tests.filter(function (t) { return !t.e || t.e.indexOf('*') >= 0 || t.e.indexOf(sid) >= 0; }); }
 function coadDe(sid) { return SX(sid).coadyuvantes || KB.coadyuvantes; }
 function cicatrizDe(sid) { return SX(sid).cicatrizacion || KB.general.cicatrizacion; }
