@@ -6626,7 +6626,7 @@ function indPick(){
   indReg().forEach(function(r){var d=cdate(plG(r,'fecha'));if(d!=null&&d>=lun&&d<=t)sem[d+'|'+norm(plG(r,'sesion'))]=1;});
   var nSem=Object.keys(sem).length,L=S.map(function(s){return indLastDone(s);}),old=-1,oi=-1;
   S.forEach(function(s,i){var v=L[i]==null?-Infinity:L[i];if(oi<0||v<old){old=v;oi=i;}});
-  var h='<div class="indcard"><span class="ic">🏋️</span><div style="flex:1"><h2 style="margin:0">Tu entrenamiento individual</h2><p class="sub" style="margin:2px 0 0">Elige la sesión que vas a hacer hoy.'+(nSem?' Esta semana llevas <b>'+nSem+'</b>.':'')+'</p></div></div><div class="indpick">';
+  var h='<div class="indcard"><span class="ic">🏋️</span><div style="flex:1"><h2 style="margin:0">Tu entrenamiento individual</h2><p class="sub" style="margin:2px 0 0">Elige la sesión que quieras hacer hoy; tú organizas tu semana.'+(nSem?' Esta semana llevas <b>'+nSem+'</b>.':'')+'</p></div></div><div class="indpick">';
   S.forEach(function(s,i){var done=indDoneToday(s),n=indProg(s).filter(function(x){return norm(plG(x,'registrar'))!=='no';}).length,draft=false;try{draft=!!localStorage.getItem('mqp-ind-'+t+'-'+norm(s));}catch(e){}
     h+='<button data-pl="ind" data-v="'+esc(s)+'"'+(done?' class="done"':'')+'><b>'+esc(s)+'</b><small>'+n+' ejercicio'+(n===1?'':'s')+' · '+(done?'✓ hecha hoy':draft?'a medias: continuar':L[i]!=null?'última vez '+esc(fs(L[i])):'aún no la has hecho')+(i===oi&&!done&&S.length>1?' · <i>la que más tiempo llevas sin hacer</i>':'')+'</small></button>';});
   return h+'</div>';
@@ -6635,16 +6635,11 @@ function indPick(){
 function indCard(){
   if(!plRows('IND_PROG').length)return '';
   if(!document.getElementById('indcss')){var cs=document.createElement('style');cs.id='indcss';cs.textContent=IND_CSS;document.head.appendChild(cs);}
-  var r=indToday(),h='<section class="plc">',pend=indPending();
+  var h='<section class="plc">',pend=indPending();
   /* sesión de otro día sin guardar: no cuenta en su carga ni en el seguimiento hasta que la guarde con su RPE */
   if(pend.length)h+=pend.slice(0,2).map(function(x){return '<div class="plmsg" style="margin:0 0 12px"><b>Te quedó sin guardar «'+esc(x.s)+'» del '+esc(wd(x.t)+' '+fs(x.t))+'.</b> Tus series siguen en este móvil: termínala y pon tu RPE para que cuente.<button class="plb" style="margin-top:10px;min-height:48px;font-size:16px" data-pl="indp" data-v="'+x.t+'|'+esc(x.s)+'">Terminar y guardar</button></div>';}).join('');
-  if(indFree())return h+indPick()+'</section>';   /* si elige él: siempre todos sus planes, aunque la hoja tenga uno apuntado para hoy */
-  if(r){var s=String(plG(r,'sesion individual')).trim(),done=indDoneToday(s),n=indProg(s).filter(function(x){return norm(plG(x,'registrar'))!=='no';}).length,draft=false;try{draft=!!localStorage.getItem('mqp-ind-'+plDay(0)+'-'+norm(s));}catch(e){}
-    h+='<div class="indcard"><span class="ic">🏋️</span><div style="flex:1"><h2 style="margin:0">Tu entrenamiento individual</h2><p class="sub" style="margin:2px 0 0">'+esc(s)+' · '+n+' ejercicios'+(plG(r,'notas')?' · '+esc(plG(r,'notas')):'')+'</p></div></div>'+
-      (done?'<div class="plok" style="margin-top:10px">✓ Hecho hoy. ¡Bien!</div>':'<button class="plb" data-pl="ind" data-v="'+esc(s)+'">'+(draft?'Continuar':'Empezar')+'</button>');
-  } else if(indSessions().length){return h+indPick()+'</section>';   /* sin día fijado en ORGANIZACIÓN: ve todas las sesiones que le has mandado y elige cuándo */
-  } else {var nx=indNext();h+='<div class="indcard"><span class="ic">🏋️</span><div><h2 style="margin:0">Entrenamiento individual</h2><p class="sub" style="margin:2px 0 0">Hoy no toca.'+(nx?' Próximo: <b>'+esc(wd(nx.d)+' '+fs(nx.d))+'</b> · '+esc(nx.s):'')+'</p></div></div>';}
-  var S=indSessions();if(S.length)h+='<details style="margin-top:8px"><summary class="sub" style="cursor:pointer">Hacer otra sesión</summary><div class="plchips" style="margin-top:8px">'+S.map(function(x){return '<button data-pl="ind" data-v="'+esc(x)+'">'+esc(x)+'</button>';}).join('')+'</div></details>';
+  /* programas individuales = libertad total: siempre ve todas las sesiones que le has mandado y elige él cuándo hacer cada una (sin «hoy no toca» ni días fijos) */
+  if(indSessions().length)h+=indPick();
   return h+'</section>';
 }
 
