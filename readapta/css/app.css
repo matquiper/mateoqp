@@ -170,7 +170,7 @@ ul.clean{margin:0;padding-left:18px}ul.clean li{margin:4px 0}
 .fh .day{font:800 26px/1 var(--f-disp);text-align:right}.fh .day small{display:block;font:500 12px var(--f-text);color:var(--mut)}
 .les{font-weight:600;font-size:17px}
 .prow .nota1{display:block;font-size:14px;color:var(--ink2);margin-top:2px}
-.prow .selg{margin-top:8px}
+.prow .selg{margin-top:8px;display:flex;width:fit-content}
 .ojo{background:var(--warnbg);color:#5E4100;border-radius:10px;padding:10px 12px;margin:0 0 10px;font-size:15px}
 .selg{display:inline-flex;flex-wrap:wrap;gap:3px;background:var(--tone);border-radius:12px;padding:3px}
 .selg button{border:0;background:none;border-radius:9px;min-height:38px;padding:0 14px;font:600 15px var(--f-text);color:var(--ink2);cursor:pointer;white-space:nowrap}
