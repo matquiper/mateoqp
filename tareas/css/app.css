@@ -101,7 +101,10 @@ textarea{min-height:110px;resize:vertical;line-height:1.5}
 /* ---- editor ---- */
 .dibs-ed .dib-item{border:1px solid var(--line);border-radius:var(--r);padding:12px;margin-bottom:12px;background:#FAFAFB}
 .dib-item .cab{display:flex;gap:8px;align-items:center;margin-bottom:8px}
-.dib-item .cab input{flex:1}
+.dib-item .cab input{flex:1;min-width:0}
+.vn{font:700 13px var(--f-disp);text-transform:uppercase;letter-spacing:.04em;color:var(--ink2);white-space:nowrap}
+.vars{display:grid;gap:16px}.var{border-top:1px solid var(--line);padding-top:12px}.var:first-child{border-top:0;padding-top:0}
+.var h3{font:700 17px var(--f-disp);margin:0 0 8px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.var .dib{margin:0 0 8px}.var .campo{cursor:zoom-in}
 .ed-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
 .ed-top select{width:auto;min-height:36px;padding:4px 8px}
 .ed-tools{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
