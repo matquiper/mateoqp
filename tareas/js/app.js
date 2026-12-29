@@ -69,7 +69,7 @@
     var q = S.q.toLowerCase().trim();
     var L = S.tareas.filter(function (t) {
       if (S.tipo && t.tipo !== S.tipo) return false;
-      return !q || [t.id, t.nombre, t.tipo, t.objetivo, t.material, t.explicacion].join(' ').toLowerCase().indexOf(q) >= 0;
+      return !q || [t.id, t.nombre, t.tipo, t.objetivo, t.material, t.explicacion].concat((t.vars || []).map(function (v) { return v.titulo + ' ' + v.texto; })).join(' ').toLowerCase().indexOf(q) >= 0;
     }).sort(function (a, b) { return String(b.actualizada || '').localeCompare(String(a.actualizada || '')) || num(b.id) - num(a.id); });
     if (!S.tareas.length) { box.innerHTML = S.listo ? '<div class="panel vacio"><h2>Aún no hay tareas</h2><p class="mut">Crea la primera: nombre, explicación y el dibujo del campo.</p><a class="btn primary" href="#nueva">+ Nueva tarea</a></div>' : '<p class="mut">Cargando…</p>'; return; }
     if (!L.length) { box.innerHTML = '<p class="mut">Ninguna tarea coincide con la búsqueda.</p>'; return; }
@@ -113,7 +113,8 @@
       bloque('Explicación', t.explicacion ? '<p class="txt">' + esc(t.explicacion) + '</p>' : '') +
       bloque('Normas', t.normas ? '<p class="txt">' + esc(t.normas) + '</p>' : '') +
       bloque('Consignas', lista(t.consignas)) +
-      bloque('Variantes y progresiones', lista(t.variantes)) +
+      fichaVars(t) +
+      bloque((t.vars || []).length ? 'Más variantes y progresiones' : 'Variantes y progresiones', lista(t.variantes)) +
       '</div><div>' +
       bloque('Material', t.material ? '<p class="txt">' + esc(t.material) + '</p>' : '') +
       bloque('Vídeo', vids) +
@@ -128,7 +129,17 @@
       else prompt('Enlace de la tarea', u);
     };
     main.querySelectorAll('[data-dib]').forEach(function (el) { el.onclick = function () { grande(CAMPO.svg(dibs[+el.getAttribute('data-dib')])); }; });
+    main.querySelectorAll('[data-vdib]').forEach(function (el) { el.onclick = function () { grande(CAMPO.svg(t.vars[+el.getAttribute('data-vdib')].dib)); }; });
     cargarImgs(t.imgs || []);
+  }
+  function fichaVars(t) {
+    var V = t.vars || []; if (!V.length) return '';
+    return '<section class="panel"><h2>Variantes</h2><div class="vars">' + V.map(function (v, i) {
+      var d = v.dib && v.dib.els && v.dib.els.length;
+      return '<article class="var"><h3><span class="vn">Variante ' + (i + 1) + '</span>' + (v.titulo ? ' ' + esc(v.titulo) : '') + '</h3>' +
+        (d ? '<div class="dib" data-vdib="' + i + '">' + CAMPO.svg(v.dib) + '</div>' : '') +
+        (v.texto ? '<p class="txt">' + esc(v.texto) + '</p>' : '') + '</article>';
+    }).join('') + '</div></section>';
   }
   function cargarImgs(ids) {
     var poner = function () { main.querySelectorAll('img[data-img]').forEach(function (im) { var d = S.imgs[im.getAttribute('data-img')]; if (d) { im.src = d; im.classList.remove('cargando'); im.onclick = function () { grande('<img src="' + d + '" alt="Foto de la tarea">'); }; } }); };
@@ -182,13 +193,15 @@
       fld('largo', 'Largo (m)', 'number', false, '', ' inputmode="decimal" min="0"') + fld('ancho', 'Ancho (m)', 'number', false, '', ' inputmode="decimal" min="0"') +
       fld('jugadores', 'Jugadores', 'text', false, 'Ej.: 8 + 2 comodines') + fld('material', 'Material', 'text', false, 'Ej.: 12 conos, 2 miniporterías, petos') +
       '</div></section>' +
-      '<section class="panel"><h2>Dibujo del campo</h2><div class="dibs-ed" id="dibs"></div><button class="btn" type="button" id="masDib">+ Añadir otro dibujo (variante)</button></section>' +
+      '<section class="panel"><h2>Dibujo del campo</h2><div class="dibs-ed" id="dibs"></div><button class="btn" type="button" id="masDib">+ Añadir otro dibujo</button></section>' +
       '<section class="panel"><h2>Explicación</h2><div class="form">' +
       fld('explicacion', 'Cómo se hace', 'area', true, '', ' placeholder="Organización, desarrollo y cómo se puntúa"') +
       fld('normas', 'Normas', 'area', true, '', ' style="min-height:80px"') +
       fld('consignas', 'Consignas para el jugador', 'area', true, 'Una por línea', ' style="min-height:80px"') +
-      fld('variantes', 'Variantes y progresiones', 'area', true, 'Una por línea', ' style="min-height:80px"') +
       '</div></section>' +
+      '<section class="panel"><h2>Variantes</h2><p class="small mut">La misma tarea con algún cambio: otra norma, menos toques, más espacio, otro número de jugadores… Cada variante empieza con el dibujo de la tarea para que solo cambies lo que haga falta.</p>' +
+      '<div class="dibs-ed" id="varsEd"></div><button class="btn primary" type="button" id="masVar">+ Añadir variante</button>' +
+      '<div class="form" style="margin-top:16px">' + fld('variantes', 'Otras variantes o progresiones rápidas (sin dibujo)', 'area', true, 'Una por línea', ' style="min-height:70px"') + '</div></section>' +
       '<section class="panel"><h2>Fotos y vídeo</h2><div class="fotos-ed" id="fotosEd"></div>' +
       '<p style="margin-top:10px"><label class="btn" for="fotoIn">+ Añadir fotos</label><input id="fotoIn" type="file" accept="image/*" multiple hidden></p>' +
       '<p class="small mut">Las fotos se guardan reducidas en tu hoja (privada). Si salen jugadores, no compartas el enlace fuera del cuerpo técnico.</p>' +
@@ -204,9 +217,41 @@
     var desc = document.getElementById('descartar');
     if (desc) desc.onclick = function () { try { localStorage.removeItem(borrK(ED.id)); } catch (x) {} var i = ED.id; ED = null; editar(i); };
     document.getElementById('masDib').onclick = function () { ED.t.dibujos.push({ titulo: 'Variante ' + ED.t.dibujos.length, fondo: 'medio', els: [] }); pintaDibs(); guardarBorr(); };
+    document.getElementById('masVar').onclick = function () {
+      ED.t.vars = ED.t.vars || [];
+      ED.t.vars.push({ titulo: '', texto: '', dib: copiaDib() });
+      pintaVars(); guardarBorr();
+      var L = document.querySelectorAll('#varsEd .dib-item'), u = L[L.length - 1]; if (u) { u.scrollIntoView({ block: 'start', behavior: 'smooth' }); u.querySelector('input').focus({ preventScroll: true }); }
+    };
     document.getElementById('fotoIn').onchange = function (e) { anadirFotos(e.target.files); e.target.value = ''; };
     var bo = document.getElementById('borrar'); if (bo) bo.onclick = borrar;
-    pintaDibs(); pintaFotos();
+    pintaDibs(); pintaVars(); pintaFotos();
+  }
+  /* cada variante arranca con una copia del primer dibujo de la tarea */
+  function copiaDib() { var b = ED.t.dibujos[0] || {}; return { fondo: b.fondo || 'medio', els: JSON.parse(JSON.stringify(b.els || [])) }; }
+  function pintaVars() {
+    var box = document.getElementById('varsEd'); if (!box) return; box.innerHTML = '';
+    (ED.t.vars || []).forEach(function (v, i) {
+      var it = document.createElement('div'), conDib = !!v.dib;
+      it.className = 'dib-item';
+      it.innerHTML = '<div class="cab"><span class="vn">Variante ' + (i + 1) + '</span><label class="skip" for="vt' + i + '">Nombre de la variante ' + (i + 1) + '</label><input id="vt' + i + '" placeholder="Nombre: p. ej. A dos toques" value="' + esc(v.titulo || '') + '">' +
+        '<button type="button" class="btn sm danger" data-a="quitar">Quitar</button></div>' +
+        '<div class="fld" style="margin-bottom:8px"><label for="vx' + i + '">Qué cambia</label><textarea id="vx' + i + '" style="min-height:70px" placeholder="Ej.: máximo 2 toques; si recupera el defensor, sale con conducción">' + esc(v.texto || '') + '</textarea></div>' +
+        (conDib ? '<div class="ed"></div><p style="margin-top:6px"><button type="button" class="btn sm" data-a="sindib">Quitar el dibujo de esta variante</button></p>' : '<p><button type="button" class="btn sm" data-a="condib">+ Dibujo para esta variante</button></p>');
+      box.appendChild(it);
+      it.querySelector('input').oninput = function (e) { ED.t.vars[i].titulo = e.target.value; guardarBorr(); };
+      it.querySelector('textarea').oninput = function (e) { ED.t.vars[i].texto = e.target.value; guardarBorr(); };
+      it.querySelectorAll('[data-a]').forEach(function (b) {
+        b.onclick = function () {
+          var a = b.getAttribute('data-a');
+          if (a === 'quitar') { if ((v.titulo || v.texto) && !confirm('¿Quitar la variante ' + (i + 1) + (v.titulo ? ' «' + v.titulo + '»' : '') + '?')) return; ED.t.vars.splice(i, 1); }
+          else if (a === 'sindib') { if (!confirm('¿Quitar el dibujo de esta variante?')) return; delete ED.t.vars[i].dib; }
+          else ED.t.vars[i].dib = copiaDib();
+          pintaVars(); guardarBorr();
+        };
+      });
+      if (conDib) CAMPO.editor(it.querySelector('.ed'), v.dib, function (nd) { ED.t.vars[i].dib = { fondo: nd.fondo, els: nd.els }; guardarBorr(); });
+    });
   }
   function pintaDibs() {
     var box = document.getElementById('dibs'); box.innerHTML = '';
@@ -269,6 +314,12 @@
       var x = JSON.parse(JSON.stringify(t));
       x.nombre = x.nombre.trim();
       x.dibujos = (x.dibujos || []).filter(function (d) { return d.els && d.els.length; });
+      x.vars = (x.vars || []).map(function (v) {
+        var y = { titulo: String(v.titulo || '').trim(), texto: String(v.texto || '').trim() };
+        if (v.dib && v.dib.els && v.dib.els.length) y.dib = { fondo: v.dib.fondo, els: v.dib.els };
+        return y;
+      }).filter(function (v) { return v.titulo || v.texto || v.dib; });
+      if (!x.vars.length) delete x.vars;
       ['duracion', 'largo', 'ancho'].forEach(function (k) { if (x[k] === '' || x[k] == null) delete x[k]; });
       if (!x.imgs.length) delete x.mini;
       if (ED.id) x.id = ED.id;
