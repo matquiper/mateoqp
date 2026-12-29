@@ -2,7 +2,7 @@
    1) Duración total según la clasificación (tema 2) × factores del jugador (localización, mecanismo, lesión previa).
    2) Se reparte en las 4 fases de readaptación.
    3) Cada fase tiene sus sesiones (plantillas) con la prescripción de la práctica; el RPE sube semana a semana.
-   4) El calendario se calcula al vuelo con los días que entrena; se puede tocar día a día.
+   4) No hay días fijos: el jugador ve las sesiones de su fase y elige cuándo hacerlas.
    Las fechas son una estimación: se avanza de fase por criterios (Mateo pulsa «pasar a la fase siguiente»). */
 
 function baseDias(inj) {
@@ -36,7 +36,7 @@ function generar(inj) {
       sesiones[key] = { fase: f.n, k: t.k, n: t.n, items: t.ej.map(function (id) { var e = ex(id); return (e && e.cambia && e.cambia[inj.musculo]) || id; }).filter(function (id, i, a) { return a.indexOf(id) === i; }).map(function (id) { return itemDe(id, f.n, inj); }).filter(Boolean) };
     });
   });
-  return { generado: todayISO(), inicio: addDays(inj.fecha, 1), base: b, factores: F, total: total, fases: fases, sesiones: sesiones, override: {} };
+  return { generado: todayISO(), inicio: addDays(inj.fecha, 1), base: b, factores: F, total: total, fases: fases, sesiones: sesiones };
 }
 
 /* un ejercicio en una fase, ajustado al jugador */
@@ -71,25 +71,16 @@ function fasesFechas(inj) {
   });
   return out;
 }
-function faseEnFecha(inj, d) { var F = fasesFechas(inj); for (var i = 0; i < F.length; i++) if (d >= F[i].inicio && d <= F[i].fin) return F[i]; return d > F[F.length - 1].fin ? { n: 5 } : { n: 0 }; }
 function faseActual(inj) { return inj.fase || 1; }
 function rtsFecha(inj) { var F = fasesFechas(inj); return addDays(F[F.length - 1].fin, 1); }
 
-/* calendario: un día de entreno toca la siguiente sesión de su fase (rotan); el resto, descanso */
-function calendario(inj, desde, hasta) {
-  var P = inj.plan, F = fasesFechas(inj), dias = inj.dias || [1, 2, 3, 4, 5], out = [];
-  desde = desde || P.inicio; hasta = hasta || F[F.length - 1].fin;
-  F.forEach(function (f) {
-    var keys = Object.keys(P.sesiones).filter(function (k) { return P.sesiones[k].fase === f.n; }), c = 0;
-    for (var d = f.inicio; d <= f.fin; d = addDays(d, 1)) {
-      var ses = '';
-      if (dias.indexOf(wd(d)) >= 0 && keys.length) { ses = keys[c % keys.length]; c++; }
-      if (d in P.override) ses = P.override[d];
-      if (d >= desde && d <= hasta) out.push({ fecha: d, fase: f.n, ses: ses, semana: Math.floor(diffDays(f.inicio, d) / 7), semanas: Math.ceil(f.dias / 7), partido: inj.partido != null && wd(d) === +inj.partido });
-    }
-  });
-  return out;
+/* semana de la fase en la que está hoy (0 = primera) y cuántas tiene */
+function semanaActual(inj) {
+  var f = fasesFechas(inj)[faseActual(inj) - 1], n = Math.max(1, Math.ceil(f.dias / 7));
+  return { semana: Math.max(0, Math.min(n - 1, Math.floor(diffDays(f.inicio, todayISO()) / 7))), semanas: n };
 }
+/* sesiones de la fase en la que está: las únicas que puede ver el jugador */
+function sesionesFase(inj, n) { n = n || faseActual(inj); return Object.keys(inj.plan.sesiones).filter(function (k) { return inj.plan.sesiones[k].fase === n; }); }
 /* RPE de un ejercicio en una semana concreta de su fase */
 function rpeSemana(it, semana, semanas) {
   if (!it.rpe) return '';
@@ -98,16 +89,20 @@ function rpeSemana(it, semana, semanas) {
 }
 function sprintSemana(semana, semanas) { var p = semanas <= 1 ? 90 : Math.round(60 + 40 * semana / (semanas - 1)); return Math.min(100, Math.round(p / 5) * 5); }
 
-/* criterios de la fase: automáticos con la última evaluación, o marcados a mano */
+/* lo último medido de cada test en esta fase (una evaluación puede traer solo algunos) */
+function ultimoMedido(inj) {
+  var d = (inj.real || {})[faseActual(inj)] || '', ev = {};
+  (inj.evals || []).filter(function (e) { return e.fecha >= d; }).sort(function (a, b) { return a.fecha < b.fecha ? -1 : 1; }).forEach(function (e) { Object.keys(e).forEach(function (k) { if (e[k] != null && e[k] !== '') ev[k] = e[k]; }); });
+  return ev;
+}
+/* criterios de la fase: automáticos con lo último medido, o marcados a mano */
 function criteriosEstado(inj, fase) {
-  var ev = (inj.evals || []).slice().sort(function (a, b) { return a.fecha < b.fecha ? 1 : -1; })[0] || {}, man = (inj.checks || {})[fase] || {};
+  var ev = ultimoMedido(inj), man = (inj.checks || {})[fase] || {};
   return criteriosDe(inj.estructura, fase).map(function (c) { var auto = c.ok ? c.ok(ev) : null; return { c: c, auto: auto, man: !!man[c.id], ok: auto === true || (auto === null && !!man[c.id]) || (auto === false && !!man[c.id]) }; });
 }
 function pasarFase(inj, hoy) {
   var n = faseActual(inj); if (n >= 4) { inj.estado = 'alta'; inj.alta = hoy; return; }
   inj.real = inj.real || {}; if (!inj.real[1]) inj.real[1] = inj.plan.inicio; inj.real[n + 1] = hoy; inj.fase = n + 1;
-  /* la fase nueva conserva su duración estimada; si la anterior se alargó, se ajusta sola */
-  Object.keys(inj.plan.override).forEach(function (d) { if (d >= hoy) delete inj.plan.override[d]; });
 }
 
 /* lesión registrada tarde (p. ej. llega de PFF semanas después): empieza en la fase que le toca hoy según la estimación */

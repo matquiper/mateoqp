@@ -1,88 +1,163 @@
-/* La bandeja vive en el ordenador de Mateo (readapta/serve.ps1, puerto 8766). Publicada en GitHub, la web le habla a ese servidor local. */
-function raFetchT(u,o){var ac=new AbortController();setTimeout(function(){ac.abort()},8000);return fetch(u,Object.assign({signal:ac.signal},o||{}))}
-/* la subida de archivos también avisa claro si el servidor local está apagado */
-/* «FRAINER MARTÍNEZ MATA» → «Frainer Martínez Mata» (sin romper las tildes) */
-function raTitulo(n){return String(n||'').toLocaleLowerCase('es').split(/(\s+)/).map(function(w){return w?w.charAt(0).toLocaleUpperCase('es')+w.slice(1):w}).join('')}
-var RA_LOCAL=(location.hostname==='localhost'||location.hostname==='127.0.0.1')?'':'http://localhost:8766';
-/* Conector PFF; clave guardada solo en localStorage. */
-var READAPTA_URL='https://script.google.com/macros/s/AKfycbwc3olKYGCV3EhmonuU-YqbjGDY4EtcDLfZx2FOlMlprLYZkZWp4wtcIykR1aax5PoV/exec', RA_KEY='mqp-readapta-pff', RA_SYNC={rows:[],pending:[],available:[],last:'',result:'',dirty:false};
-function raCfg(){var c={};try{c=JSON.parse(localStorage.getItem(RA_KEY)||'{}')||{}}catch(e){}if(!c.key){try{var q=JSON.parse(localStorage.getItem('mqp-conn')||'null');if(q&&q.key)c={key:q.key,deMateoQP:true}}catch(e){}}return c}  /* si Mateo ya entró como admin en la app PFF de este navegador (misma web), se usa esa clave */
-function raPost(body){var c=raCfg();if(!c.key)return Promise.reject(Error('Añade la clave en Ajustes para conectar.'));return fetch(READAPTA_URL,{method:'POST',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({k:c.key},body))}).then(function(r){return r.json()}).then(function(r){if(!r||r.error||r.ok===false)throw Error(r&&r.error||'Respuesta no válida');return r})}
-function raPull(){return raPost({pull:true}).then(function(r){RA_SYNC.rows=(r.tabs&&r.tabs.DISPONIBILIDAD)||[];RA_SYNC.indJug=(r.tabs&&r.tabs.IND_JUG)||RA_SYNC.indJug||[];RA_SYNC.connection='conectada';RA_SYNC.error='';RA_SYNC.last=new Date().toLocaleString('es-ES');raPintaEstado();raMatch();return RA_SYNC.rows})}
-/* refresca en pantalla el estado de la conexión y la última sincronización (Ajustes) */
-function raPintaEstado(){var c=document.getElementById('ra-connection'),l=document.getElementById('ra-last');if(c)c.textContent='Estado: '+RA_SYNC.connection+(RA_SYNC.error?': '+RA_SYNC.error:'');if(l)l.textContent='Última sincronización: '+(RA_SYNC.last||'Todavía no se ha sincronizado')}
-function raDate(v){var t=String(v||'').trim(),m=t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);if(m)return m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');var n=Number(t.replace(',','.'));if(!t||!isFinite(n))return '';  /* número de serie de Sheets o fecha escrita dd/mm/aaaa */
-var d=new Date(Date.UTC(1899,11,30)+n*86400000);return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0')}
-function raMatch(){var last={};RA_SYNC.rows.forEach(function(r){var n=String(r[2]||'').trim().toUpperCase();if(n)last[n]=r});RA_SYNC.pending=[];RA_SYNC.available=[];Object.keys(last).forEach(function(n){var r=last[n],p=DB.players.filter(function(x){return String(x.alias||'').toUpperCase()===n})[0],inj=p&&DB.injuries.filter(function(i){return i.playerId===p.id&&i.estado!=='alta'}).slice(-1)[0];if(String(r[3]).toLowerCase()==='lesionado'&&!inj){if(!p){var team=String(r[1]).toUpperCase();p={id:uid('p'),alias:n,nombre:raTitulo(n),equipo:team.indexOf('JUVENIL')>=0?'Juvenil':'Regional'};DB.players.push(p)}RA_SYNC.pending.push({p:p,row:r,structure:searchStructs(r[4]||'')[0]})}else if(String(r[3]).toLowerCase()==='disponible'&&inj)RA_SYNC.available.push({p:p,inj:inj,row:r})});save()}
-function raSendInjury(inj){var p=player(inj.playerId),x=exportar(inj),a=p.alias||p.nombre;raGuardaPrevio(inj,a);return raPost({ops:[{t:'indset',parts:[{tab:'IND_PROG',col:0,prefix:'READAPT '+a+' ·',values:x.PROGRAMAS},{tab:'IND_ORG',col:6,prefix:'READAPT',keyCol:0,key:a,dateCol:1,values:x['ORGANIZACIÓN']},{tab:'IND_JUG',upsert:true,keyCol:0,cols:[1,2,3,4,6,7],values:x.JUGADORES}]}]}).then(function(){RA_SYNC.dirty=false;RA_SYNC.last=new Date().toLocaleString('es-ES');RA_SYNC.result='Envío completado';save()})}
-function raAvailability(inj,state){var p=player(inj.playerId)||{},alias=p.alias||p.nombre||'',found=RA_SYNC.rows.slice().reverse().filter(function(r){return String(r[2]||'').toUpperCase()===String(alias).toUpperCase()})[0];if(found&&String(found[3]).toLowerCase()===state.toLowerCase())return Promise.resolve();var last=RA_SYNC.rows.filter(function(r){return String(r[2]||'').toUpperCase()===String(alias).toUpperCase()}).slice(-1)[0],team=last&&last[1]?last[1]:(p.equipo==='Juvenil'?'JUVENIL ESFÉRICO':'REGIONAL BAHÍA SANTIAGO');
-  /* fechas como número de serie de Sheets (días desde 30/12/1899), igual que las escribe el panel */
-  var ser=function(isoD){return Math.round((Date.UTC(+isoD.slice(0,4),+isoD.slice(5,7)-1,+isoD.slice(8,10))-Date.UTC(1899,11,30))/864e5)},now=new Date(),ahora=ser(iso(now))+Math.round((now.getHours()*60+now.getMinutes())/1440*1e5)/1e5;
-  var det=[(struct(inj.estructura)||{}).nombre,minus1(musculoN(inj)),inj.lado,gradoN(inj)].filter(Boolean).join(' · ');
-  var row=state==='Lesionado'?[ahora,team,alias,'Lesionado',det,ser(inj.fecha),ser(rtsFecha(inj)),'No entrena','','Desde Readaptación']:[ahora,team,alias,'Disponible','','','','','','Alta desde Readaptación'];
-  return raPost({ops:[{t:'append',tab:'DISPONIBILIDAD',values:[row]}]})}
-function raView(v){if(v==='ajustes')return '<h1>Ajustes</h1><section class="panel"><label class="lbl" for="ra-key">Clave de administrador</label><input id="ra-key" type="password" autocomplete="off" value="'+esc(raCfg().key||'')+'"><button class="btn primary" data-ra="test">Probar conexión</button><p id="ra-status" role="status"></p></section>';if(v==='enviar')return '<h1>Enviar a la app</h1><section class="panel"><label for="ra-inj" class="lbl">Lesión activa</label><select id="ra-inj">'+activas().map(function(i){var p=player(i.playerId)||{};return '<option value="'+esc(i.id)+'">'+esc(p.nombre||'')+' · '+esc(i.estructura)+'</option>'}).join('')+'</select><button class="btn primary" data-ra="send">Enviar a la app ahora</button><p id="ra-status" role="status"></p></section>';if(v==='biblioteca')return '<h1>Biblioteca</h1><section class="panel"><label for="ra-tipo">Tipo</label><select id="ra-tipo"><option value="">Todos</option>'+['artículo','apuntes de clase','libro','práctica'].map(function(t){return '<option>'+t+'</option>'}).join('')+'</select><div id="ra-fuentes">'+raFuentes('')+'</div></section>';if(v==='bandeja')return '<h1>Apuntes y artículos</h1><section class="panel"><label for="ra-files">Subir archivos</label><input id="ra-files" type="file" multiple><label for="ra-note">Apunte rápido</label><textarea id="ra-note" rows="6"></textarea><label for="ra-struct">Estructura</label><select id="ra-struct">'+allStructs().map(function(s){return '<option value="'+esc(s.id)+'">'+esc(s.nombre)+'</option>'}).join('')+'</select><button class="btn primary" data-ra="note">Guardar apunte</button><h2>Bandeja</h2><ul id="ra-files-list">Cargando…</ul></section>';return ''}
-function raFuentes(tipo){return (KB.fuentes||[]).filter(function(f){return !tipo||f.tipo===tipo}).map(function(f){return '<article class="tone"><h2>'+esc(f.cita)+'</h2><p>'+esc(f.tipo)+' · '+esc(f.anio||'')+'</p><p>'+esc(f.resumen||'')+'</p><ul>'+(f.hallazgos||[]).map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul><p>'+esc(f.aplicacion||'')+'</p></article>'}).join('')||'<p>No hay fuentes registradas.</p>'}
-function raLoadFiles(){var el=document.getElementById('ra-files-list');if(el)raFetchT(RA_LOCAL+'/bandeja.json').then(function(r){return r.json()}).then(function(a){el.innerHTML=a.map(function(x){return '<li>'+esc(x.nombre)+' · '+x.tamano+' bytes · '+esc(x.fecha)+'</li>'}).join('')||'<li>Sin archivos.</li>'}).catch(function(){el.textContent='La bandeja está en tu ordenador y no responde: haz doble clic en «Abrir readaptación.cmd» (carpeta Mateo QP) y recarga esta página.'})}
-function raUpload(blob,name){return fetch(RA_LOCAL+'/subir',{method:'POST',headers:{'X-Nombre':encodeURIComponent(name)},body:blob}).then(function(r){if(!r.ok)throw Error('No se pudo guardar');return r.json()},function(){throw Error('La bandeja está en tu ordenador y no responde: haz doble clic en «Abrir readaptación.cmd» (carpeta Mateo QP) y recarga esta página.')})}
-function raStatus(){var e=document.getElementById('ra-status');if(e)e.textContent=(RA_SYNC.dirty?'Cambios sin enviar · ':'')+(RA_SYNC.last?'Último envío '+RA_SYNC.last+' · '+RA_SYNC.result:'Sin envíos todavía')}
-document.addEventListener('click',function(e){var b=e.target.closest('[data-ra]');if(!b)return;var a=b.getAttribute('data-ra'),m=document.getElementById('ra-status');if(a==='test'){localStorage.setItem(RA_KEY,JSON.stringify({key:document.getElementById('ra-key').value.trim()}));raPull().then(function(){m.textContent='Conexión correcta'},function(x){m.textContent=x.message})}if(a==='send'){raSendInjury(injury(document.getElementById('ra-inj').value)).then(raStatus,function(x){m.textContent=x.message})}if(a==='note'){var t=document.getElementById('ra-note').value;if(t.trim())raUpload(new Blob(['# '+new Date().toLocaleString('es-ES')+'\n\nEstructura: '+document.getElementById('ra-struct').value+'\n\n'+t],{type:'text/markdown'}),'apunte-'+Date.now()+'.md').then(function(){m.textContent='Guardado';raLoadFiles()})}});
-document.addEventListener('change',function(e){if(e.target.id==='ra-files')Array.from(e.target.files).reduce(function(p,f){return p.then(function(){return raUpload(f,f.name)})},Promise.resolve()).then(raLoadFiles);if(e.target.id==='ra-tipo')document.getElementById('ra-fuentes').innerHTML=raFuentes(e.target.value)});
-document.addEventListener('DOMContentLoaded',function(){setTimeout(function(){raPull().catch(function(){})},1000);setInterval(function(){raPull().catch(function(){})},600000)});
+/* ===== Conexión con la app Mateo QP (PFF) =====
+   Reglas (29/12/2026):
+   1. Leer es automático (al abrir y cada 10 min). Escribir, NUNCA: solo cuando Mateo pulsa un botón.
+   2. Solo se envía a jugadores con gestión «Lo llevo yo».
+   3. En «Programa activo» esta web solo pone o quita lo suyo (sesiones «READAPT <jugador> ·») y los planes que Mateo marca. Lo demás no se toca.
+   4. Que un jugador conste «Disponible» en la app no le da el alta aquí: se avisa y decide Mateo. */
+var READAPTA_URL = 'https://script.google.com/macros/s/AKfycbwc3olKYGCV3EhmonuU-YqbjGDY4EtcDLfZx2FOlMlprLYZkZWp4wtcIykR1aax5PoV/exec', RA_KEY = 'mqp-readapta-pff';
+var RA = { estado: 'sin clave', error: '', last: '', disp: {}, planes: {}, equipo: [], sesiones: [], ejercicios: {}, hecho: {}, wellness: {}, plantilla: [], datos: false };
 
-/* Presentación y flujos completos de las pantallas nuevas. */
-RA_SYNC.connection='sin clave';RA_SYNC.error='';RA_SYNC.notices=[];RA_SYNC.debounce=0;
-function raToast(message,error){var t=document.getElementById('ra-toast');if(!t)return;t.className='toast'+(error?' err':'');t.setAttribute('role','status');t.textContent=message;t.hidden=false;clearTimeout(t._timer);t._timer=setTimeout(function(){t.hidden=true},5000)}
-function raFormatSize(n){n=Number(n)||0;return n>=1048576?(n/1048576).toFixed(1)+' MB':(n/1024).toFixed(1)+' KB'}
-function raSetupDrop(){var d=document.getElementById('ra-drop');if(!d||d.getAttribute('data-bound'))return;d.setAttribute('data-bound','1');['dragenter','dragover'].forEach(function(n){d.addEventListener(n,function(e){e.preventDefault();d.classList.add('over')})});['dragleave','drop'].forEach(function(n){d.addEventListener(n,function(e){e.preventDefault();d.classList.remove('over')})});d.addEventListener('drop',function(e){var files=Array.from(e.dataTransfer.files||[]);files.reduce(function(p,f){return p.then(function(){return raUpload(f,f.name)})},Promise.resolve()).then(function(){raLoadFiles();raToast('Archivos guardados en la bandeja')},function(x){raToast(x.message,true)})})}
-function raLoadFiles(){var el=document.getElementById('ra-files-list');if(!el)return;el.textContent='Cargando…';raFetchT(RA_LOCAL+'/bandeja.json',{cache:'no-store'}).then(function(r){if(!r.ok)throw Error('HTTP '+r.status);return r.json()}).then(function(items){if(!Array.isArray(items))throw Error('La respuesta no es una lista');function table(rows){return rows.length?'<div class="scroll"><table><thead><tr><th>Archivo</th><th>Tamaño</th><th>Fecha</th></tr></thead><tbody>'+rows.map(function(x){return '<tr><td>'+esc(x.nombre||'Archivo')+'</td><td>'+raFormatSize(x.tamano)+'</td><td>'+esc(x.fecha||'')+'</td></tr>'}).join('')+'</tbody></table></div>':'<p class="mut">No hay archivos.</p>'}el.innerHTML='<h2>Pendientes</h2>'+table(items.filter(function(x){return !x.procesado}))+'<h2 style="margin-top:20px">Procesados</h2>'+table(items.filter(function(x){return !!x.procesado}))}).catch(function(e){el.textContent='La bandeja está en tu ordenador y no responde: haz doble clic en «Abrir readaptación.cmd» (carpeta Mateo QP) y recarga esta página.'})}
-function raView(v){var title='',lead='',content='';if(v==='ajustes'){title='Ajustes';lead='Conecta la web con Mateo QP y gestiona tu copia local.';var cfg=raCfg();content='<section class="panel"><h2>Conexión con PFF</h2><p id="ra-connection" role="status">Estado: '+esc(RA_SYNC.connection==='sin clave'&&!cfg.key?'sin clave':RA_SYNC.connection)+(RA_SYNC.error?': '+esc(RA_SYNC.error):'')+'</p><p id="ra-last">Última sincronización: '+esc(RA_SYNC.last||'Todavía no se ha sincronizado')+'</p><label class="lbl" for="ra-key">Clave de administrador</label><input id="ra-key" type="password" autocomplete="off" value="'+esc(cfg.key||'')+'"><p class="small mut">En la hoja, abre el menú Mateo QP → Conectar la app (ver clave).</p><div class="actions"><button class="btn primary" data-ra="test">Probar conexión</button><button class="btn" data-ra="sync">Sincronizar ahora</button></div><div id="ra-toast" class="toast" hidden></div></section><section class="panel"><h2>Copia de seguridad</h2><p>Guarda o recupera los datos de esta web en un archivo JSON.</p><div class="actions"><button class="btn" data-act="backup">Exportar copia</button><label class="btn">Importar copia<input type="file" accept=".json,application/json" data-import hidden></label><a class="btn" href="#/datos">Más opciones</a></div></section>'}
-else if(v==='enviar'){title='Enviar a la app';lead='Envía los programas activos y consulta cuándo se actualizaron.';var lives=activas();content=raCfg().key?'': '<section class="panel"><p>Añade una clave para poder sincronizar.</p><a class="btn primary" href="#/ajustes">Ir a Ajustes</a></section>';lives.forEach(function(i){var p=player(i.playerId)||{},state=RA_SYNC.sent&&RA_SYNC.sent[i.id];content+='<section class="panel"><h2>'+esc(p.nombre||'Jugador')+' · '+esc(struct(i.estructura)?.nombre||i.estructura)+'</h2><p>Lesión: '+esc(i.fecha)+' · fase '+faseActual(i)+'</p><p>Último envío: '+esc(state&&state.at||'Sin enviar')+(state&&state.msg?' · '+esc(state.msg):'')+'</p><p>'+((RA_SYNC.dirty||!state)?'Cambios sin enviar':'Todo enviado')+'</p><button class="btn primary" data-ra="send" data-id="'+esc(i.id)+'" '+(!raCfg().key?'disabled':'')+'>Enviar a la app ahora</button></section>'});if(!lives.length)content+='<section class="panel"><p>No hay lesiones activas.</p></section>'}
-else if(v==='bandeja'){title='Apuntes y artículos';lead='Añade material a la bandeja para revisarlo y procesarlo.';content='<section class="panel"><h2>Subir archivos</h2><label class="dropzone" id="ra-drop" for="ra-files"><span>Arrastra aquí archivos o selecciona desde el dispositivo</span><input id="ra-files" type="file" multiple accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.txt,.md"></label><p class="small mut">PDF, Word, imágenes y texto.</p><div id="ra-toast" class="toast" role="status" hidden></div><h2 style="margin-top:18px">Apunte rápido</h2><label class="lbl" for="ra-note">Texto del apunte</label><textarea id="ra-note" rows="6"></textarea><label class="lbl" for="ra-struct">Estructura</label><select id="ra-struct">'+allStructs().map(function(s){return '<option value="'+esc(s.id)+'">'+esc(s.nombre)+'</option>'}).join('')+'</select><button class="btn primary" data-ra="note">Guardar apunte</button></section><section class="panel"><h2>Archivos de la bandeja</h2><div id="ra-files-list">Cargando…</div></section>'}
-else if(v==='biblioteca'){title='Biblioteca';lead='Consulta las fuentes y filtra por tipo y estructura.';content='<section class="panel"><label class="lbl" for="ra-tipo">Tipo de fuente</label><select id="ra-tipo"><option value="">Todos</option>'+['artículo','apuntes de clase','libro','práctica'].map(function(t){return '<option>'+t+'</option>'}).join('')+'</select><label class="lbl" for="ra-est">Estructura</label><select id="ra-est"><option value="">Todas</option>'+allStructs().map(function(s){return '<option value="'+esc(s.id)+'">'+esc(s.nombre)+'</option>'}).join('')+'</select></section><section class="panel"><div id="ra-fuentes">'+raFuentes('','')+'</div></section>'}
-return '<div class="title"><div><h1>'+title+'</h1><p class="lead">'+lead+'</p></div></div><div class="grid g2">'+content+'</div>'}
-function raFuentes(tipo,estructura){var por={tema2:'isquiosurales',practica2:'isquiosurales',heiderscheit:'isquiosurales',mendiguchia:'isquiosurales',maeo:'isquiosurales',askling:'isquiosurales',lahti:'isquiosurales'};return (KB.fuentes||[]).filter(function(f){var e=f.estructura||f.aplicacionEstructura||por[f.id]||'';return (!tipo||f.tipo===tipo)&&(!estructura||e===estructura||String(f.aplicacion||'').toLowerCase().indexOf(estructura)>=0)}).map(function(f){return '<article class="tone" style="margin:0 0 12px"><h2>'+esc(f.cita)+'</h2><p><b>'+esc(f.tipo)+'</b>'+(f.anio?' · '+esc(f.anio):'')+'</p><p>'+esc(f.resumen||'')+'</p><h3>Hallazgos</h3><ul class="clean">'+(f.hallazgos||[]).map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul><p><b>Aplicación:</b> '+esc(f.aplicacion||'')+'</p></article>'}).join('')||'<p class="mut">No hay fuentes para estos filtros.</p>'}
-function raDescribe(row){var text=String(row[4]||''),structure=searchStructs(text)[0]||searchStructs(text.split(/[,:;.]/)[0])[0],lado=/\bizquierd[oa]\b/i.test(text)?'izquierdo':/\bderech[oa]\b/i.test(text)?'derecho':'',grade=(text.match(/\b(III|II|I)\b/i)||[])[1]||'',mun=(text.match(/\b(3b|3a|2b|2a|1b|1a)\b/i)||[])[1]||'';return {structure:structure,lado:lado,grado:grade.toUpperCase(),munich:mun,sistema:mun?'munich':'clinica'}}
-var raDescribeAliases=raDescribe;raDescribe=function(row){var x=raDescribeAliases(row),t=norm(row[4]||''),found=allStructs().filter(function(s){return [s.nombre].concat(s.alias||[]).some(function(a){return t.indexOf(norm(a))>=0})})[0];if(found)x.structure=found;return x};
-function raMatch(){var last={};RA_SYNC.rows.forEach(function(r){var n=String(r[2]||'').trim().toUpperCase();if(n)last[n]=r});RA_SYNC.pending=[];RA_SYNC.available=[];Object.keys(last).forEach(function(n){var r=last[n],p=DB.players.filter(function(x){return String(x.alias||'').toUpperCase()===n})[0],inj=p&&DB.injuries.filter(function(i){return i.playerId===p.id&&i.estado!=='alta'}).slice(-1)[0],status=String(r[3]||'').toLowerCase();if(status==='lesionado'&&!inj){if(!p){var team=String(r[1]).toUpperCase();p={id:uid('p'),alias:n,nombre:raTitulo(n),equipo:team.indexOf('JUVENIL')>=0?'Juvenil':'Regional'};DB.players.push(p)}RA_SYNC.pending.push({p:p,row:r,guess:raDescribe(r)})}else if(status==='disponible'&&inj){inj.estado='alta';inj.alta=todayISO();RA_SYNC.available.push({p:p,inj:inj,row:r});raSendClear(inj).catch(function(e){RA_SYNC.error=e.message})}});RA_SYNC.suppress=true;save();RA_SYNC.suppress=false;if(location.hash==='#/'||!location.hash){route()}}
-var raMatchOnce=raMatch;raMatch=function(){raMatchOnce();RA_SYNC.notices=RA_SYNC.notices||[];RA_SYNC.available.forEach(function(x){if(!RA_SYNC.notices.some(function(n){return n.inj.id===x.inj.id}))RA_SYNC.notices.push(x)});RA_SYNC.available=RA_SYNC.notices.slice();if(location.hash==='#/'||!location.hash)route()};
-function raSendClear(inj){var p=player(inj.playerId)||{},alias=p.alias||p.nombre;return raAvailability(inj,'Disponible').then(function(){return raPost({ops:[{t:'indset',parts:[{tab:'IND_PROG',col:0,prefix:'READAPT '+alias+' ·',values:[]},{tab:'IND_ORG',col:6,prefix:'READAPT',keyCol:0,key:alias,values:[]},{tab:'IND_JUG',upsert:true,keyCol:0,cols:[1,2,3,4,6,7],values:[inj.prevJug?inj.prevJug.slice(0,8):[alias,p.equipo||'', '',0,'No','','No','No']]}]}]})}).then(function(){RA_SYNC.last=new Date().toLocaleString('es-ES');RA_SYNC.sent=RA_SYNC.sent||{};RA_SYNC.sent[inj.id]={at:RA_SYNC.last,msg:'Alta enviada'};RA_SYNC.dirty=false})}
-function raChanged(){RA_SYNC.dirty=true;clearTimeout(RA_SYNC.debounce);RA_SYNC.debounce=setTimeout(function(){if(!raCfg().key)return;activas().forEach(function(i){raSendInjury(i).then(function(){RA_SYNC.sent=RA_SYNC.sent||{};RA_SYNC.sent[i.id]={at:RA_SYNC.last,msg:RA_SYNC.result}}).catch(function(e){RA_SYNC.error=e.message})})},5000)}
-raSendInjury=function(inj){var p=player(inj.playerId),x=exportar(inj),a=p.alias||p.nombre;return raPost({ops:[{t:'indset',parts:[{tab:'IND_PROG',col:0,prefix:'READAPT '+a+' ·',values:x.PROGRAMAS},{tab:'IND_ORG',col:6,prefix:'READAPT',keyCol:0,key:a,dateCol:1,values:x['ORGANIZACIÓN']},{tab:'IND_JUG',upsert:true,keyCol:0,cols:[1,2,3,4,6,7],values:x.JUGADORES}]}]}).then(function(){RA_SYNC.dirty=false;RA_SYNC.last=new Date().toLocaleString('es-ES');RA_SYNC.result='Envío completado';RA_SYNC.sent=RA_SYNC.sent||{};RA_SYNC.sent[inj.id]={at:RA_SYNC.last,msg:RA_SYNC.result};RA_SYNC.suppress=true;save();RA_SYNC.suppress=false})};
-var raOldPull=raPull;raPull=function(){if(!raCfg().key){RA_SYNC.connection='sin clave';return Promise.reject(Error('Sin clave'))}return raOldPull().then(function(x){RA_SYNC.connection='conectada';RA_SYNC.error='';RA_SYNC.last=new Date().toLocaleString('es-ES');return x},function(e){RA_SYNC.connection='error';RA_SYNC.error=e.message;throw e})};
-document.addEventListener('click',function(e){var b=e.target.closest('[data-ra]');if(!b)return;var action=b.getAttribute('data-ra');if(action==='complete-pff'){var x=RA_SYNC.pending.filter(function(y){return y.p.id===b.getAttribute('data-id')})[0];if(x){var g=x.guess;location.hash='#/lesion?p='+encodeURIComponent(x.p.id)+'&e='+(g.structure?g.structure.id:'isquiosurales')+'&fecha='+encodeURIComponent(raDate(x.row[5])||todayISO())+'&lado='+g.lado+'&grado='+g.grado+'&munich='+g.munich+'&notas='+encodeURIComponent(x.row[4]||'')}}if(action==='discard-pff'){RA_SYNC.pending=RA_SYNC.pending.filter(function(x){return x.p.id!==b.getAttribute('data-id')});route()}if(action==='sync'||action==='test'){var key=document.getElementById('ra-key');if(key)localStorage.setItem(RA_KEY,JSON.stringify({key:key.value.trim()}));raPull().then(function(){raToast('Conexión correcta y datos sincronizados')},function(x){RA_SYNC.error=x.message;raToast(x.message,true);var st=document.getElementById('ra-connection');if(st)st.textContent='Estado: '+(raCfg().key?'error':'sin clave')+' · '+x.message})}if(action==='send'){var inj=injury(b.getAttribute('data-id'));if(inj)raSendInjury(inj).then(function(){raToast('Programa enviado')},function(x){raToast(x.message,true)})}if(action==='note'){var ta=document.getElementById('ra-note'),sel=document.getElementById('ra-struct');if(ta&&ta.value.trim())raUpload(new Blob(['# '+new Date().toLocaleString('es-ES')+'\n\nEstructura: '+sel.value+'\n\n'+ta.value],{type:'text/markdown'}),'apunte-'+Date.now()+'.md').then(function(){ta.value='';raLoadFiles();raToast('Apunte guardado')},function(x){raToast(x.message,true)})}});
-document.addEventListener('change',function(e){if(e.target.id==='ra-tipo'||e.target.id==='ra-est'){var t=document.getElementById('ra-tipo').value,s=document.getElementById('ra-est').value,el=document.getElementById('ra-fuentes');el.innerHTML=raFuentes(t,s)}if(e.target.id==='ra-files'){Array.from(e.target.files).reduce(function(p,f){return p.then(function(){return raUpload(f,f.name)})},Promise.resolve()).then(function(){raLoadFiles();raToast('Archivos guardados en la bandeja')},function(x){raToast(x.message,true)})}});
-document.addEventListener('DOMContentLoaded',function(){var d=document.getElementById('ra-drop');if(!d)return;['dragenter','dragover'].forEach(function(n){d.addEventListener(n,function(e){e.preventDefault();d.classList.add('over')})});['dragleave','drop'].forEach(function(n){d.addEventListener(n,function(e){e.preventDefault();d.classList.remove('over')})});d.addEventListener('drop',function(e){var files=Array.from(e.dataTransfer.files||[]);files.reduce(function(p,f){return p.then(function(){return raUpload(f,f.name)})},Promise.resolve()).then(function(){raLoadFiles();raToast('Archivos guardados en la bandeja')},function(x){raToast(x.message,true)})})});
-/* Evita que los antiguos manejadores de borrador dupliquen una carga/apunte. */
-document.addEventListener('click',function(e){var b=e.target.closest('[data-ra]');if(!b)return;var a=b.getAttribute('data-ra'),id=b.getAttribute('data-id');e.preventDefault();e.stopImmediatePropagation();if(a==='test'||a==='sync'){var k=document.getElementById('ra-key');if(k)localStorage.setItem(RA_KEY,JSON.stringify({key:k.value.trim()}));raPull().then(function(){raToast('Conexión correcta y datos sincronizados')},function(x){RA_SYNC.error=x.message;raToast(x.message,true);var st=document.getElementById('ra-connection');if(st)st.textContent='Estado: '+(raCfg().key?'error':'sin clave')+' · '+x.message})}else if(a==='send'){var inj=injury(id);if(inj)raSendInjury(inj).then(function(){raToast('Programa enviado')},function(x){raToast(x.message,true)})}else if(a==='note'){var ta=document.getElementById('ra-note'),sel=document.getElementById('ra-struct');if(ta&&ta.value.trim())raUpload(new Blob(['# '+new Date().toLocaleString('es-ES')+'\n\nEstructura: '+sel.value+'\n\n'+ta.value],{type:'text/markdown'}),'apunte-'+Date.now()+'.md').then(function(){ta.value='';raLoadFiles();raToast('Apunte guardado')},function(x){raToast(x.message,true)})}else if(a==='complete-pff'){var x=RA_SYNC.pending.filter(function(y){return y.p.id===id})[0];if(x){var g=x.guess;location.hash='#/lesion?p='+encodeURIComponent(x.p.id)+'&e='+(g.structure?g.structure.id:'isquiosurales')+'&fecha='+encodeURIComponent(raDate(x.row[5])||todayISO())+'&lado='+g.lado+'&grado='+g.grado+'&munich='+g.munich+'&notas='+encodeURIComponent(x.row[4]||'')}}else if(a==='discard-pff'){RA_SYNC.pending=RA_SYNC.pending.filter(function(x){return x.p.id!==id});route()}},true);
-document.addEventListener('change',function(e){if(e.target.id!=='ra-files')return;e.stopImmediatePropagation();Array.from(e.target.files).reduce(function(p,f){return p.then(function(){return raUpload(f,f.name)})},Promise.resolve()).then(function(){raLoadFiles();raToast('Archivos guardados en la bandeja')},function(x){raToast(x.message,true)})},true);
-var RA_DISMISSED={};try{RA_DISMISSED=JSON.parse(localStorage.getItem('mqp-readapta-dismissed')||'{}')}catch(e){}
-try{var _raSaved=JSON.parse(localStorage.getItem('mqp-readapta-sync-state')||'{}');RA_SYNC.last=_raSaved.last||RA_SYNC.last;RA_SYNC.sent=_raSaved.sent||{};RA_SYNC.unsent=_raSaved.unsent||{};RA_SYNC.dirty=Object.keys(RA_SYNC.unsent).some(function(k){return RA_SYNC.unsent[k]})}catch(e){}
-function raPersistState(){try{localStorage.setItem('mqp-readapta-sync-state',JSON.stringify({last:RA_SYNC.last,sent:RA_SYNC.sent||{},unsent:RA_SYNC.unsent||{}}))}catch(e){}}
-var raPullPersist=raPull;raPull=function(){return raPullPersist().then(function(x){raPersistState();return x})};
-var raSendPersist=raSendInjury;raSendInjury=function(i){return raSendPersist(i).then(function(x){raPersistState();return x})};
-var raClearPersist=raSendClear;raSendClear=function(i){return raClearPersist(i).then(function(x){raPersistState();return x})};
-function raPendingKey(x){return String(x.p.alias||x.p.nombre)+'|'+String(x.row[0]||x.row[5]||'')}
-var raMatchDismissed=raMatch;raMatch=function(){raMatchDismissed();RA_SYNC.pending=RA_SYNC.pending.filter(function(x){return !RA_DISMISSED[raPendingKey(x)]});if(location.hash==='#/'||!location.hash)route()};
-window.addEventListener('click',function(e){var b=e.target.closest('[data-ra="discard-pff"]');if(!b)return;var x=RA_SYNC.pending.filter(function(y){return y.p.id===b.getAttribute('data-id')})[0];if(x){RA_DISMISSED[raPendingKey(x)]=1;localStorage.setItem('mqp-readapta-dismissed',JSON.stringify(RA_DISMISSED))}},true);
-var raChangedBase=raChanged;raChanged=function(){RA_SYNC.unsent=RA_SYNC.unsent||{};activas().forEach(function(i){RA_SYNC.unsent[i.id]=true});RA_SYNC.dirty=Object.keys(RA_SYNC.unsent).some(function(k){return RA_SYNC.unsent[k]});raChangedBase()};
-var raSendByInjury=raSendInjury;raSendInjury=function(i){return raSendByInjury(i).then(function(x){RA_SYNC.unsent=RA_SYNC.unsent||{};RA_SYNC.unsent[i.id]=false;RA_SYNC.dirty=Object.keys(RA_SYNC.unsent).some(function(k){return RA_SYNC.unsent[k]});raPersistState();return x})};
-var raClearByInjury=raSendClear;raSendClear=function(i){return raClearByInjury(i).then(function(x){RA_SYNC.unsent=RA_SYNC.unsent||{};RA_SYNC.unsent[i.id]=false;RA_SYNC.dirty=Object.keys(RA_SYNC.unsent).some(function(k){return RA_SYNC.unsent[k]});raPersistState();return x})};
-var raViewByInjury=raView;raView=function(v){if(v!=='enviar')return raViewByInjury(v);var dirty=RA_SYNC.dirty,sent=RA_SYNC.sent;RA_SYNC.dirty=false;RA_SYNC.sent=Object.assign({},sent||{});Object.keys(RA_SYNC.unsent||{}).forEach(function(k){if(RA_SYNC.unsent[k])delete RA_SYNC.sent[k]});var h=raViewByInjury(v);RA_SYNC.dirty=dirty;RA_SYNC.sent=sent;return h};
-var raViewAlta=raView;raView=function(v){var h=raViewAlta(v);if(v!=='enviar')return h;var rows=DB.injuries.filter(function(i){return i.estado==='alta'&&RA_SYNC.unsent&&RA_SYNC.unsent[i.id]}),block=rows.map(function(i){var p=player(i.playerId)||{};return '<section class="panel"><h2>'+esc(p.nombre||'Jugador')+' · alta</h2><p>El programa debe borrarse y marcarse inactivo en la app.</p><button class="btn primary" data-ra="clear" data-id="'+esc(i.id)+'">Enviar alta</button></section>'}).join('');if(block){var at=h.lastIndexOf('</div>');h=h.slice(0,at)+block+h.slice(at)}return h};
-var raMatchAlta=raMatch;raMatch=function(){raMatchAlta();if(!raCfg().key){RA_SYNC.unsent=RA_SYNC.unsent||{};RA_SYNC.available.forEach(function(x){RA_SYNC.unsent[x.inj.id]=true});RA_SYNC.dirty=true;raPersistState()}};
-window.addEventListener('click',function(e){var b=e.target.closest('[data-ra="clear"]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();var i=injury(b.getAttribute('data-id'));if(i)raSendClear(i).then(function(){raToast('Alta enviada a la app');route()},function(x){RA_SYNC.error=x.message;raToast(x.message,true)})},true);
-var raChangedPersist=raChanged;raChanged=function(){raChangedPersist();raPersistState()};
+/* ---- clave: la de Ajustes o, si Mateo entró como admin en la app en este navegador, esa misma ---- */
+function raCfg() {
+  var c = {}; try { c = JSON.parse(localStorage.getItem(RA_KEY) || '{}') || {}; } catch (e) {}
+  if (!c.key) { try { var q = JSON.parse(localStorage.getItem('mqp-conn') || 'null'); if (q && q.key) c = { key: q.key, deMateoQP: true }; } catch (e) {} }
+  return c;
+}
+function raPost(body) {
+  var c = raCfg(); if (!c.key) return Promise.reject(Error('Falta la clave: ponla en Ajustes.'));
+  return fetch(READAPTA_URL, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ k: c.key }, body)) })
+    .then(function (r) { return r.json(); })
+    .then(function (r) { if (!r || r.error || r.ok === false) throw Error(r && r.error === 'clave' ? 'La clave no es correcta.' : r && r.error === 'ocupado' ? 'La hoja está ocupada. Prueba en unos segundos.' : (r && r.error) || 'La app no ha respondido bien.'); return r; });
+}
 
-/* primera sincronización al abrir, sin depender de DOMContentLoaded */
-setTimeout(function(){raPull().then(function(){if(!location.hash||location.hash==='#/')route()}).catch(function(){})},1500);
-/* arregla los nombres que se crearon con mayúsculas raras tras una tilde («MartÍNez») */
-(function(){var c=0;DB.players.forEach(function(p){if(p.alias&&/[a-zà-ÿ][ÀÁÉÍÓÚÑÜ]/.test(p.nombre||'')){p.nombre=raTitulo(p.alias);c++}});if(c){RA_SYNC.suppress=true;save();RA_SYNC.suppress=false}})();
+/* ---- lectura ---- */
+/* fecha de la hoja (dd/mm/aaaa o número de serie) → 'AAAA-MM-DD' */
+function raDate(v) {
+  var t = String(v || '').trim(), m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (m) return m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0');
+  var n = Number(t.replace(',', '.')); if (!t || !isFinite(n)) return '';
+  var d = new Date(Date.UTC(1899, 11, 30) + Math.floor(n) * 864e5); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0');
+}
+function raNum(v) { var t = String(v == null ? '' : v).trim().replace(',', '.'); return t === '' || !isFinite(+t) ? null : +t; }
+/* filas de una pestaña como objetos: tabla(rows, {campo: 'principio de la cabecera'}) */
+function raTabla(rows, campos) {
+  if (!rows || rows.length < 2) return [];
+  var h = rows[0].map(clave), ix = {};
+  Object.keys(campos).forEach(function (k) { ix[k] = h.findIndex(function (x) { return x.indexOf(campos[k]) === 0; }); });
+  return rows.slice(1).map(function (r) { var o = { _r: r }; Object.keys(ix).forEach(function (k) { o[k] = ix[k] < 0 ? '' : String(r[ix[k]] == null ? '' : r[ix[k]]).trim(); }); return o; });
+}
+function raLista(s) { return String(s || '').split(/\s*,\s*/).filter(Boolean); }
+function raEquipo(t) { return /juv/i.test(t) ? 'Juvenil' : 'Regional'; }
+/* «JOSÉ PÉREZ» → «José Pérez» (sin romper las tildes) */
+function raTitulo(n) { return String(n || '').toLocaleLowerCase('es').split(/(\s+)/).map(function (w) { return w ? w.charAt(0).toLocaleUpperCase('es') + w.slice(1) : w; }).join(''); }
+var RA_GRUPOS = { 'toda la plantilla': '', 'todo el juvenil': 'Juvenil', 'todo el regional': 'Regional' };
 
-/* renovación semanal: el programa se envía en ventanas de 8 semanas; cada 6 días se vuelve a enviar para que no se acabe */
-setTimeout(function(){if(!raCfg().key)return;var K='mqp-ra-semana',S={};try{S=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}
-  activas().forEach(function(i){if(!S[i.id]||diffDays(S[i.id],todayISO())>=6)raSendInjury(i).then(function(){S[i.id]=todayISO();localStorage.setItem(K,JSON.stringify(S))}).catch(function(){})})},9000);
+function raLee(tabs) {
+  tabs = tabs || {};
+  RA.disp = {}; raTabla(tabs.DISPONIBILIDAD, { reg: 'registrado', equipo: 'equipo', j: 'jugador', estado: 'estado', det: 'detalle', desde: 'desde', hasta: 'hasta', entrena: 'entrena', notas: 'notas' }).forEach(function (r) { if (r.j) RA.disp[clave(r.j)] = r; });
+  RA.planes = {}; RA.equipo = [];
+  raTabla(tabs.IND_JUG, { j: 'jugador', equipo: 'equipo', prog: 'programa', activo: 'activo', notas: 'notas' }).forEach(function (r) { if (!r.j) return; r.lista = raLista(r.prog); if (clave(r.j) in RA_GRUPOS) { if (clave(r.activo) !== 'no') RA.equipo.push({ equipo: RA_GRUPOS[clave(r.j)], lista: r.lista }); } else RA.planes[clave(r.j)] = r; });
+  RA.sesiones = []; RA.ejercicios = {};
+  raTabla(tabs.IND_PROG, { s: 'sesion', bloque: 'bloque', n: 'ejercicio', series: 'series', reps: 'reps', carga: 'carga', rpe: 'rpe', d: 'descanso', ind: 'indicaciones' }).forEach(function (r) { if (!r.s) return; if (!RA.ejercicios[r.s]) { RA.ejercicios[r.s] = []; if (r.s.indexOf('READAPT ') !== 0) RA.sesiones.push(r.s); } RA.ejercicios[r.s].push(r); });
+  RA.hecho = {};
+  var pon = function (j, f, s) { var k = clave(j), L = RA.hecho[k] = RA.hecho[k] || {}, id = f + '|' + clave(s); return L[id] = L[id] || { fecha: f, ses: s, series: 0, rpes: [], notas: [], rpe: null, min: null }; };
+  raTabla(tabs.IND_REG, { f: 'fecha', j: 'jugador', s: 'sesion', x: 'ejercicio', serie: 'serie', rpe: 'rpe', notas: 'notas' }).forEach(function (r) {
+    var f = raDate(r.f); if (!f || !r.j || !r.s) return; var o = pon(r.j, f, r.s);
+    if (/^comentario/i.test(r.x)) { if (r.notas) o.notas.push(r.notas); return; }
+    o.series++; var v = raNum(r.rpe); if (v != null) o.rpes.push(v); if (r.notas && o.notas.indexOf(r.x + ': ' + r.notas) < 0) o.notas.push(r.x + ': ' + r.notas);
+  });
+  raTabla(tabs.CARGA, { f: 'fecha', j: 'jugador', b: 'bloque', min: 'duracion', rpe: 'rpe' }).forEach(function (r) {
+    if (!/^individual/i.test(r.b)) return; var f = raDate(r.f); if (!f || !r.j) return;
+    var o = pon(r.j, f, r.b.replace(/^individual\s*·\s*/i, '')); o.rpe = raNum(r.rpe); o.min = raNum(r.min);
+  });
+  RA.wellness = {}; raTabla(tabs.DATOS, { f: 'fecha', j: 'jugador', fat: 'fatiga', sue: 'sueno', est: 'estres', dol: 'dolor', sem: 'semaforo', mot: 'motivo' }).forEach(function (r) { var f = raDate(r.f), k = clave(r.j); if (f && r.j && (!RA.wellness[k] || RA.wellness[k].f <= f)) { r.f = f; RA.wellness[k] = r; } });
+  RA.plantilla = []; (tabs.JUGADORES || []).slice(1).forEach(function (r) { var n = String(r[1] || '').trim(); if (!n || clave(r[3]) === 'si' || RA.plantilla.some(function (x) { return clave(x.n) === clave(n); })) return; RA.plantilla.push({ n: n, equipo: raEquipo(r[2]) }); });
+  RA.datos = true;
+}
+/* los lesionados de la app que aún no están aquí se dan de alta como jugador, «sin asignar».
+   Quien ya consta disponible y no tiene lesión abierta aquí sale de su grupo: si recae, se vuelve a decidir quién lo lleva */
+function raAltaJugadores() {
+  var c = 0; Object.keys(RA.disp).forEach(function (k) {
+    var r = RA.disp[k], p = porAlias(r.j);
+    if (r.estado === 'Lesionado' && !p) { DB.players.push({ id: uid('p'), alias: r.j, nombre: raTitulo(r.j), equipo: raEquipo(r.equipo) }); c++; }
+    if (r.estado === 'Disponible' && p && p.gestion && !lesionActiva(p.id)) { delete p.gestion; delete p.prevista; c++; }
+  });
+  if (c) save();
+}
+function raPull() {
+  if (!raCfg().key) { RA.estado = 'sin clave'; return Promise.reject(Error('Falta la clave: ponla en Ajustes.')); }
+  RA.estado = 'conectando';
+  return raPost({ pull: true }).then(function (r) { raLee(r.tabs); RA.estado = 'conectada'; RA.error = ''; RA.last = new Date().toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); raAltaJugadores(); },
+    function (e) { RA.estado = 'error'; RA.error = /fetch|network/i.test(e.message) ? 'Sin conexión con la app.' : e.message; throw Error(RA.error); });
+}
+/* lee y repinta, salvo que Mateo esté escribiendo en un formulario */
+function raRefresca() { return raPull().catch(function () {}).then(function () { var f = document.activeElement; if (f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)) return; if (/^#\/lesion/.test(location.hash)) { if (UI.les) UI.les = leeLesion() || UI.les; } rerender(); }); }
 
-/* Si el jugador ya tenía un programa individual (p. ej. el de La Gomera), se guarda antes de sustituirlo por la readaptación y se le devuelve al darle el alta. */
-function raGuardaPrevio(inj,alias){if(inj.prevJug)return;var n=String(alias||'').toUpperCase().trim(),row=(RA_SYNC.indJug||[]).slice(1).filter(function(r){return String(r[0]||'').toUpperCase().trim()===n})[0];
-  if(row&&String(row[2]||'').indexOf('READAPT')!==0){inj.prevJug=row.slice(0,8);while(inj.prevJug.length<8)inj.prevJug.push('');RA_SYNC.suppress=true;save();RA_SYNC.suppress=false}}
+/* ---- lo que la app sabe de un jugador ---- */
+function aliasDe(p) { return p.alias || p.nombre || ''; }
+function dispoDe(p) { return RA.disp[clave(aliasDe(p))] || null; }
+function esLesionadoApp(p) { var d = dispoDe(p); return !!d && d.estado === 'Lesionado'; }
+function planDe(p) {
+  var r = RA.planes[clave(aliasDe(p))], pre = prefijoApp(p), L = r ? r.lista : [], esMia = function (s) { return clave(s).indexOf(clave(pre)) === 0; };
+  var eq = []; RA.equipo.forEach(function (g) { if (!g.equipo || g.equipo === p.equipo) eq = eq.concat(g.lista); });
+  return { fila: r || null, app: L.filter(function (s) { return !esMia(s); }), mias: L.filter(esMia), equipo: eq };
+}
+function hechoDe(p) { var L = RA.hecho[clave(aliasDe(p))] || {}; return Object.keys(L).map(function (k) { return L[k]; }).sort(function (a, b) { return a.fecha < b.fecha ? 1 : -1; }); }
+function wellnessDe(p) { return RA.wellness[clave(aliasDe(p))] || null; }
+
+/* qué zona es, según el texto de la app: gana el nombre más largo que aparezca como palabra entera */
+var ALIAS_MAS = { rodilla: ['rotula', 'lli', 'lle', 'ligamento lateral interno', 'ligamento lateral externo'], gemelo: ['gemelo', 'triceps sural'], isquiosurales: ['isquiosural', 'isquiotibial', 'isquio', 'semitendinoso'], cuadriceps: ['cuadriceps', 'recto anterior'], aductores: ['aductores'], gluteo: ['gluteos', 'piramidal'], lumbar: ['espalda', 'lumbares'], pie: ['metatarso', 'fascia plantar', 'dedo del pie'], hombro: ['clavicula', 'supraespinoso'], tobillo: ['peroneo'] };
+var ALIAS_VAGO = { esguince: 1, 'ligamento colateral': 1, 'luxacion': 1, femoral: 1 };   /* valen para varias zonas: no deciden */
+function raZona(texto) {
+  var t = ' ' + norm(texto).replace(/[^a-z0-9]+/g, ' ') + ' ', best = null, len = 0;
+  allStructs().forEach(function (s) { [s.nombre.split(' (')[0]].concat(s.alias || [], ALIAS_MAS[s.id] || []).map(norm).forEach(function (a) { if (!ALIAS_VAGO[a] && a.length > len && t.indexOf(' ' + a.replace(/[^a-z0-9]+/g, ' ') + ' ') >= 0) { best = s.id; len = a.length; } }); });
+  return best;
+}
+function raDescribe(det) {
+  var t = norm(det), g = (t.match(/\bgrado\s*(iii|ii|i|1|2|3)\b/) || t.match(/\b(iii|ii)\b/) || [])[1] || '';
+  return { zona: raZona(det), lado: /\bizq(uierd[oa])?\b/.test(t) ? 'izquierdo' : /\b(derech[oa]|dcho|dcha)\b/.test(t) ? 'derecho' : '', grado: { 1: 'I', 2: 'II', 3: 'III' }[g] || g.toUpperCase() };
+}
+
+/* ---- escritura (siempre por un botón) ---- */
+function soloMios(p) { if (p.gestion !== 'yo') throw Error(p.nombre + ' está en «' + grupoN(p.gestion) + '»: no se le envía nada. Pásalo a «Lo llevo yo» si quieres mandarle sesiones.'); }
+/* deja «Programa activo» con esta lista; el resto de columnas del jugador no se tocan */
+function parteJugador(p, lista) {
+  var r = planDe(p).fila, n = r ? r.j : aliasDe(p);
+  return { tab: 'IND_JUG', upsert: true, keyCol: 0, cols: lista.length ? [2, 4, 7] : [2], values: [[n, p.equipo || '', lista.join(', '), '', 'Sí', '', 'No', 'Sí']] };
+}
+function partesMias(p, filas) { return [{ tab: 'IND_PROG', col: 0, prefix: prefijoApp(p), values: filas }, { tab: 'IND_ORG', col: 6, prefix: prefijoApp(p), keyCol: 0, key: aliasDe(p), values: [] }]; }
+/* antes de escribir se vuelve a leer, para no pisar algo cambiado desde la app hace un momento */
+function raEscribe(hazOps) { return raPull().then(function () { var ops = hazOps(); return ops.length ? raPost({ ops: ops }) : null; }).then(function () { return raPull(); }); }
+/* sesiones de la fase actual, sumadas a los planes que ya tiene */
+function raEnviar(inj) {
+  var p = player(inj.playerId), x, f;
+  return Promise.resolve().then(function () { soloMios(p); x = programaApp(inj); f = firma(inj); if (!x.nombres.length) throw Error('Esta fase no tiene sesiones con ejercicios.'); })
+    .then(function () { return raEscribe(function () { return [{ t: 'indset', parts: partesMias(p, x.filas).concat([parteJugador(p, x.nombres.concat(planDe(p).app))]) }]; }); })
+    .then(function () { inj.envio = { at: todayISO(), firma: f, fase: faseActual(inj) }; save(); });
+}
+/* quita de la app las sesiones de esta web; sus otros planes se quedan */
+function raRetirar(p) {
+  return raEscribe(function () { return [{ t: 'indset', parts: partesMias(p, []).concat(planDe(p).fila ? [parteJugador(p, planDe(p).app)] : []) }]; })
+    .then(function () { DB.injuries.forEach(function (i) { if (i.playerId === p.id) delete i.envio; }); save(); });
+}
+/* pone y quita planes hechos en la app: solo cambia los marcados o desmarcados */
+function raPlanes(p, poner, quitar) {
+  return Promise.resolve().then(function () { if (poner.length) soloMios(p); })
+    .then(function () { return raEscribe(function () { var P = planDe(p), L = P.app.filter(function (s) { return quitar.indexOf(s) < 0; }); poner.forEach(function (s) { if (L.indexOf(s) < 0) L.push(s); }); return [{ t: 'indset', parts: [parteJugador(p, P.mias.concat(L))] }]; }); });
+}
+/* fila nueva en DISPONIBILIDAD. Fechas como número de serie de Sheets, igual que las escribe el panel */
+function raDispo(p, estado, inj) {
+  var ser = function (d) { return Math.round((Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) - Date.UTC(1899, 11, 30)) / 864e5); }, now = new Date(), ahora = ser(iso(now)) + Math.round((now.getHours() * 60 + now.getMinutes()) / 1440 * 1e5) / 1e5;
+  return raEscribe(function () {
+    var u = dispoDe(p), team = u && u.equipo ? u.equipo : (p.equipo === 'Juvenil' ? 'JUVENIL ESFÉRICO' : 'REGIONAL BAHÍA SANTIAGO'), n = u ? u.j : aliasDe(p);
+    if (estado === 'Disponible') return u && u.estado !== 'Disponible' ? [{ t: 'append', tab: 'DISPONIBILIDAD', values: [[ahora, team, n, 'Disponible', '', '', '', '', '', 'Alta desde Readaptación']] }] : [];
+    var det = lesionN(inj); if (u && u.estado === 'Lesionado' && u.det === det) return [];
+    var hasta = inj.plan ? rtsFecha(inj) : p.prevista || '';
+    return [{ t: 'append', tab: 'DISPONIBILIDAD', values: [[ahora, team, n, 'Lesionado', det, ser(inj.fecha), hasta ? ser(hasta) : '', u && u.estado === 'Lesionado' && u.entrena ? u.entrena : 'No entrena', '', 'Desde Readaptación']] }];
+  });
+}
+/* alta: avisa a la app y retira las sesiones de readaptación; sus otros planes siguen */
+function raAlta(p) { return raDispo(p, 'Disponible').then(function () { return planDe(p).mias.length ? raRetirar(p) : null; }); }
+
+/* ---- bandeja: vive en el ordenador de Mateo (readapta/serve.ps1, puerto 8766) ---- */
+var RA_LOCAL = (location.hostname === 'localhost' || location.hostname === '127.0.0.1') ? '' : 'http://localhost:8766';
+var RA_SINLOCAL = 'La bandeja está en tu ordenador y no responde: haz doble clic en «Abrir readaptación.cmd» (carpeta Mateo QP) y recarga esta página.';
+function raUpload(blob, name) { return fetch(RA_LOCAL + '/subir', { method: 'POST', headers: { 'X-Nombre': encodeURIComponent(name) }, body: blob }).then(function (r) { if (!r.ok) throw Error('No se pudo guardar.'); return r.json(); }, function () { throw Error(RA_SINLOCAL); }); }
+function raSube(files) { return Array.from(files).reduce(function (p, f) { return p.then(function () { return raUpload(f, f.name); }); }, Promise.resolve()).then(function () { raBandeja(); aviso('Archivos guardados en la bandeja.'); }, function (e) { aviso(e.message, true); }); }
+function raBandeja() {
+  var el = document.getElementById('bandeja'); if (!el) return;
+  var ac = new AbortController(); setTimeout(function () { ac.abort(); }, 8000);
+  fetch(RA_LOCAL + '/bandeja.json', { cache: 'no-store', signal: ac.signal }).then(function (r) { return r.json(); }).then(function (L) {
+    var li = function (x) { return '<li>' + esc(x.nombre) + ' <span class="mut small">' + esc(fmt(String(x.fecha || '').slice(0, 10))) + '</span></li>'; }, pen = L.filter(function (x) { return !x.procesado; }), pro = L.filter(function (x) { return x.procesado; });
+    el.innerHTML = (pen.length ? '<ul class="clean">' + pen.map(li).join('') + '</ul>' : '<p class="mut">Nada pendiente.</p>') + (pro.length ? '<details class="pleg"><summary>Ya procesados (' + pro.length + ')</summary><ul class="clean small">' + pro.map(li).join('') + '</ul></details>' : '');
+  }).catch(function () { el.textContent = RA_SINLOCAL; });
+}

@@ -1,13 +1,14 @@
 /* ===== Mateo QP · Readaptación — DATOS DE MATEO (se guardan en este navegador) =====
    Jugadores, lesiones, programas, evaluaciones, apuntes propios y ejercicios añadidos.
-   Nada sale del ordenador salvo lo que Mateo exporta. Copia de seguridad: Exportar → archivo .json */
+   Nada sale del ordenador salvo lo que Mateo envía a la app o exporta. Copia de seguridad: Exportar → archivo .json */
 var STORE_KEY = 'mqp-readapta-v1';
 var DB = (function () {
   var empty = { players: [], injuries: [], notes: {}, customEx: [], exEdits: {}, customStructs: [], v: 1 };
   try { var d = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); if (d && d.v) { for (var k in empty) if (!(k in d)) d[k] = empty[k]; return d; } } catch (e) {}
   return empty;
 })();
-function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(DB)); if(typeof raChanged==='function'&&!(window.RA_SYNC&&RA_SYNC.suppress))raChanged(); } catch (e) { alert('No se pudo guardar en este navegador: ' + e.message); } }
+/* guardar es solo guardar: nada se manda a la app desde aquí (se envía a mano, con el botón de cada jugador) */
+function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(DB)); } catch (e) { alert('No se pudo guardar en este navegador: ' + e.message); } }
 function uid(p) { return (p || 'x') + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 
 /* ---- fechas (siempre 'AAAA-MM-DD', sin horas, para no tener líos de zona horaria) ---- */
@@ -25,7 +26,15 @@ function fmtES(s) { var d = parseISO(s); return String(d.getDate()).padStart(2, 
 
 /* ---- base de conocimiento + lo de Mateo ---- */
 function allStructs() { return KB.estructuras.concat(DB.customStructs); }
-function struct(id) { return allStructs().filter(function (s) { return s.id === id; })[0]; }
+/* «Otra zona»: para lesiones que no están en el mapa (cadera, muñeca…). No sale en la Biblioteca */
+var OTRA = { id: 'otra', nombre: 'Otra zona', estado: 'pendiente', alias: [] };
+function struct(id) { return id === 'otra' ? OTRA : allStructs().filter(function (s) { return s.id === id; })[0]; }
+/* quién lleva al jugador (player.gestion). Solo a los de «yo» se les puede enviar algo */
+var GRUPOS = [['yo', 'Lo llevo yo'], ['fisio', 'Con el fisio'], ['pausa', 'En pausa']];
+function grupoN(g) { var x = GRUPOS.filter(function (y) { return y[0] === g; })[0]; return x ? x[1] : 'Sin asignar'; }
+function lesionActiva(pid) { return DB.injuries.filter(function (i) { return i.playerId === pid && i.estado !== 'alta'; }).slice(-1)[0]; }
+function clave(n) { return norm(n).replace(/\s+/g, ' '); }
+function porAlias(n) { var k = clave(n); return DB.players.filter(function (p) { return clave(p.alias || p.nombre) === k; })[0]; }
 function allEx() {
   return KB.ejercicios.map(function (e) { var ed = DB.exEdits[e.id]; return ed ? Object.assign({}, e, ed) : e; }).concat(DB.customEx);
 }

@@ -26,7 +26,7 @@ function bodySVG(activeCounts) {
     var zonas = Object.keys(grupos).map(function (sid) {
       var s = S[sid], n = (activeCounts || {})[sid] || 0, lleno = s.estado === 'completo';
       var lbl = s.nombre + (lleno ? ' · con apuntes' : ' · sin apuntes aún') + (n ? ' · ' + n + ' en readaptación' : '');
-      return '<a href="#/estructura/' + sid + '" class="zona ' + (lleno ? 'llena' : 'vacia') + (n ? ' activa' : '') + '" data-zona="' + esc(lbl) + '" aria-label="' + esc(lbl) + '"><title>' + esc(lbl) + '</title>' +
+      return '<a href="#/biblioteca/' + sid + '" class="zona ' + (lleno ? 'llena' : 'vacia') + (n ? ' activa' : '') + '" data-zona="' + esc(lbl) + '" aria-label="' + esc(lbl) + '"><title>' + esc(lbl) + '</title>' +
         grupos[sid].map(function (p) { return '<polygon points="' + p + '" transform="translate(' + dx + ',0)"/>'; }).join('') + '</a>';
     }).join('');
     return '<g class="fig">' + neutros + zonas + '</g>';
