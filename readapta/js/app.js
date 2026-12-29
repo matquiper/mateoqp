@@ -99,7 +99,7 @@ function fila(p, extra) {
 function vLesionados() {
   var P = DB.players.filter(enLista).sort(function (a, b) { var x = lesDesde(a), y = lesDesde(b); return x < y ? 1 : x > y ? -1 : 0; });
   var G = function (g) { return P.filter(function (p) { return (p.gestion || '') === g; }); }, yo = G('yo'), fi = G('fisio'), pa = G('pausa'), sin = G('');
-  var fuera = DB.players.filter(function (p) { return !enLista(p); }).sort(function (a, b) { return a.nombre.localeCompare(b.nombre, 'es'); });
+  var fuera = DB.players.filter(function (p) { return RA.datos && !enLista(p); }).sort(function (a, b) { return a.nombre.localeCompare(b.nombre, 'es'); });
   var lead = P.length ? [yo.length ? '<b>' + (yo.length === 1 ? '1 lo llevas tú' : yo.length + ' los llevas tú') + '</b>' : '', fi.length ? fi.length + ' con el fisio' : '', pa.length ? pa.length + ' en pausa' : '', sin.length ? '<b>' + sin.length + ' sin asignar</b>' : ''].filter(Boolean).join(' · ') : 'Ahora mismo no hay nadie lesionado.';
   return '<div class="title"><div><h1>Lesionados</h1><p class="lead">' + lead + '</p>' + conexion() + '</div><div class="actions"><a class="btn primary" href="#/lesion">Nueva lesión</a></div></div>' +
     (sin.length ? '<section class="panel marco"><h2>¿Quién los lleva?</h2>' + sin.map(function (p) { return fila(p, selGrupo(p)); }).join('') + '</section>' : '') +
